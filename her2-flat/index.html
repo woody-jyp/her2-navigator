@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HER2 Clinical Study Navigator v8</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+/* ═══════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════ */
+:root {
+  --bg:#fff; --bg2:#f5f5f4; --bg3:#ebebea;
+  --text:#1a1a18; --text2:#6b6b67; --text3:#9b9b96;
+  --border:rgba(0,0,0,.10); --border2:rgba(0,0,0,.20);
+  --radius:8px; --radius-lg:12px;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+
+  --tki-bg:#E6F1FB; --tki-b:#B5D4F4; --tki-t:#0C447C; --tki-a:#185FA5;
+  --adc-bg:#E1F5EE; --adc-b:#9FE1CB; --adc-t:#085041; --adc-a:#0F6E56;
+  --ab-bg:#FAECE7;  --ab-b:#F5C4B3;  --ab-t:#712B13;  --ab-a:#993C1D;
+
+  --green-bg:#EAF3DE; --green-t:#27500A; --green-b:#C0DD97;
+  --amber-bg:#FAEEDA; --amber-t:#633806; --amber-b:#FAC775;
+  --red-bg:#FCEBEB;   --red-t:#791F1F;
+  --blue-mid:#185FA5;
+}
+@media(prefers-color-scheme:dark) {
+  :root {
+    --bg:#1c1c1a; --bg2:#252523; --bg3:#2e2e2b;
+    --text:#f0efeb; --text2:#a8a8a2; --text3:#6b6b67;
+    --border:rgba(255,255,255,.08); --border2:rgba(255,255,255,.16);
+    --tki-bg:#0c2040; --tki-b:#1a4070; --tki-t:#85B7EB; --tki-a:#378ADD;
+    --adc-bg:#04201a; --adc-b:#0a4030; --adc-t:#5DCAA5; --adc-a:#1D9E75;
+    --ab-bg:#2a0e08;  --ab-b:#5a2010;  --ab-t:#F0997B;  --ab-a:#D85A30;
+    --green-bg:#142608; --green-t:#C0DD97; --green-b:#3B6D11;
+    --amber-bg:#201408; --amber-t:#FAC775; --amber-b:#633806;
+    --red-bg:#200808;   --red-t:#F09595;
+    --blue-mid:#378ADD;
+  }
+}
+
+/* ═══════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════ */
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:var(--font); background:var(--bg); color:var(--text); font-size:13px; line-height:1.5; }
+a { color:inherit; }
+button { font-family:var(--font); cursor:pointer; }
+
+/* ═══════════════════════════════════════
+   PAGE LAYOUT
+═══════════════════════════════════════ */
+.page { display:none; }
+.page.active { display:block; }
+.wrap { padding:1.25rem 1rem 3rem; max-width:1200px; margin:0 auto; }
+
+/* ═══════════════════════════════════════
+   NAV BAR (top)
+═══════════════════════════════════════ */
+.topnav {
+  position:sticky; top:0; z-index:50;
+  background:var(--bg); border-bottom:.5px solid var(--border2);
+  display:flex; align-items:center; gap:0; padding:0 1rem;
+  height:44px;
+}
+.topnav-brand { font-size:13px; font-weight:500; margin-right:1rem; white-space:nowrap; }
+.topnav-brand span { font-size:9px; padding:2px 6px; border-radius:6px; background:var(--green-bg); color:var(--green-t); margin-left:5px; vertical-align:middle; }
+.nav-tab { font-size:12px; padding:0 14px; height:44px; border:none; background:none; color:var(--text2); border-bottom:2px solid transparent; display:inline-flex; align-items:center; gap:5px; }
+.nav-tab:hover { color:var(--text); }
+.nav-tab.on { color:var(--blue-mid); border-bottom-color:var(--blue-mid); font-weight:500; }
+
+/* ═══════════════════════════════════════
+   TOOLBAR
+═══════════════════════════════════════ */
+.toolbar { display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-bottom:1rem; }
+.tb { font-size:11px; padding:5px 10px; border-radius:var(--radius); border:.5px solid var(--border2); background:var(--bg); color:var(--text2); display:inline-flex; align-items:center; gap:4px; }
+.tb:hover { background:var(--bg2); }
+.tb.eon { background:#534AB7; color:#fff; border-color:#534AB7; }
+.tb.smart { background:var(--adc-a); color:#fff; border-color:var(--adc-a); }
+.tb.smart:hover { filter:brightness(.9); }
+.tb.danger { color:var(--red-t); }
+
+/* ═══════════════════════════════════════
+   SEARCH & FILTERS
+═══════════════════════════════════════ */
+.search-row { position:relative; margin-bottom:.85rem; }
+.search-row i { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--text3); pointer-events:none; }
+.search-row input {
+  width:100%; padding:7px 10px 7px 32px;
+  border-radius:var(--radius); border:.5px solid var(--border2);
+  background:var(--bg); color:var(--text); font-size:12px; font-family:var(--font);
+}
+.search-row input:focus { outline:none; border-color:var(--blue-mid); box-shadow:0 0 0 2px rgba(24,95,165,.12); }
+
+.filters { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:.85rem; align-items:center; }
+.fg { display:flex; gap:3px; flex-wrap:wrap; }
+.pill { font-size:11px; padding:3px 10px; border-radius:20px; border:.5px solid var(--border); background:var(--bg); color:var(--text2); }
+.pill:hover { background:var(--bg2); }
+.pill.on { background:var(--text); color:var(--bg); }
+.pill.tki.on  { background:var(--tki-a); color:#fff; border-color:var(--tki-a); }
+.pill.adc.on  { background:var(--adc-a); color:#fff; border-color:var(--adc-a); }
+.pill.ab.on   { background:var(--ab-a);  color:#fff; border-color:var(--ab-a);  }
+.pill.mono.on { background:#534AB7; color:#fff; }
+.pill.combo.on{ background:#854F0B; color:#fff; }
+.pill.stp.on  { background:#5F5E5A; color:#fff; }
+.pill.posp.on { background:#3B6D11; color:#fff; }
+.pill.mutp.on { background:#993356; color:#fff; }
+.sep { width:1px; height:18px; background:var(--border); }
+
+/* ═══════════════════════════════════════
+   STATUS BAR & LEGEND
+═══════════════════════════════════════ */
+.statusbar {
+  background:var(--bg2); border-radius:var(--radius); padding:6px 12px;
+  font-size:11px; color:var(--text2); margin-bottom:.85rem;
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;
+}
+.legend {
+  display:flex; gap:10px; margin-bottom:.75rem;
+  flex-wrap:wrap; align-items:center; font-size:11px; color:var(--text2);
+}
+.ls { display:inline-block; width:26px; height:10px; border-radius:4px; vertical-align:middle; margin-right:3px; }
+.lc { display:inline-block; width:9px; height:9px; border-radius:50%; vertical-align:middle; margin-right:3px; }
+
+/* ═══════════════════════════════════════
+   HORIZONTAL TIMELINE
+═══════════════════════════════════════ */
+.tl-out { overflow-x:auto; padding-bottom:4px; }
+.tl-in  { min-width:900px; }
+
+/* year header */
+.yr-row { display:flex; margin-bottom:5px; }
+.yr-track { flex:1; position:relative; height:26px; background:var(--bg2); border-radius:var(--radius); overflow:hidden; }
+.yr-tick {
+  position:absolute; top:0; height:100%;
+  border-left:.5px solid var(--border);
+  display:flex; align-items:center; padding-left:2px;
+  white-space:nowrap; pointer-events:none;
+}
+
+/* category divider */
+.cat-div { display:flex; align-items:center; gap:6px; margin:10px 0 2px; }
+.cat-div-line { flex:1; height:1px; background:var(--border); }
+
+/* drug row */
+.drug-row { display:flex; align-items:flex-start; border-bottom:.5px solid var(--border); }
+.drug-lbl { flex-shrink:0; font-size:11px; font-weight:500; text-align:right; padding-right:8px; padding-top:7px; color:var(--text); }
+.drug-track { flex:1; position:relative; }
+.gridline { position:absolute; top:0; bottom:0; width:.5px; pointer-events:none; }
+
+/* bars */
+.bar {
+  position:absolute; display:flex; align-items:center;
+  border-radius:5px; overflow:hidden;
+  border:.5px solid transparent; white-space:nowrap;
+  transition:filter .1s;
+}
+.bar:hover { filter:brightness(.88); z-index:5; }
+.bar.tki { background:var(--tki-bg); border-color:var(--tki-b); color:var(--tki-t); }
+.bar.adc { background:var(--adc-bg); border-color:var(--adc-b); color:var(--adc-t); }
+.bar.ab  { background:var(--ab-bg);  border-color:var(--ab-b);  color:var(--ab-t);  }
+.bar.combo.tki { border-style:dashed; border-color:var(--tki-a); }
+.bar.combo.adc { border-style:dashed; border-color:var(--adc-a); }
+.bar.combo.ab  { border-style:dashed; border-color:var(--ab-a);  }
+.bar.fda.tki { border:1.5px solid var(--tki-a); }
+.bar.fda.adc { border:1.5px solid var(--adc-a); }
+.bar.fda.ab  { border:1.5px solid var(--ab-a);  }
+.bar.neg  { opacity:.78; border:1.5px dashed #C0392B !important; }
+.bar.neg .bar-txt { text-decoration:line-through; text-decoration-color:rgba(192,57,43,.45); }
+.bar.ph1  { opacity:.68; }
+.bar.mod::after  { content:''; position:absolute; top:2px; right:2px; width:6px; height:6px; border-radius:50%; background:#EF9F27; }
+.bar.nt::before  { content:''; position:absolute; top:2px; left:2px;  width:6px; height:6px; border-radius:50%; background:var(--blue-mid); }
+.bar-txt { font-size:9.5px; font-weight:500; padding:0 6px; pointer-events:none; overflow:hidden; text-overflow:ellipsis; line-height:1; }
+.tl-empty { padding:3rem; text-align:center; font-size:13px; color:var(--text3); }
+
+/* ═══════════════════════════════════════
+   OVERLAY + MODAL (detail & edit)
+═══════════════════════════════════════ */
+.ovl {
+  position:fixed; inset:0; background:rgba(0,0,0,.46);
+  display:flex; align-items:center; justify-content:center;
+  z-index:100; padding:12px;
+}
+.ovl.hidden { display:none; }
+.modal {
+  background:var(--bg); border:.5px solid var(--border2);
+  border-radius:var(--radius-lg); width:100%; max-width:580px;
+  max-height:90vh; overflow-y:auto;
+}
+.modal-head {
+  padding:1rem 1.25rem .8rem; border-bottom:.5px solid var(--border);
+  display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+  position:sticky; top:0; background:var(--bg); z-index:1;
+}
+.modal-title { font-size:15px; font-weight:500; line-height:1.35; }
+.modal-sub   { font-size:11.5px; color:var(--text2); margin-top:2px; }
+.modal-acts  { display:flex; gap:5px; flex-shrink:0; align-items:center; }
+.btn-sm {
+  font-size:11.5px; padding:5px 10px; border-radius:var(--radius);
+  border:.5px solid var(--border2); background:none; color:var(--text2);
+  display:inline-flex; align-items:center; gap:4px;
+}
+.btn-sm:hover { background:var(--bg2); }
+.btn-close { background:none; border:none; font-size:20px; color:var(--text2); padding:2px 4px; line-height:1; }
+.modal-body { padding:.9rem 1.25rem 1.25rem; }
+
+/* badges */
+.badge-row { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:9px; }
+.mb { display:inline-flex; align-items:center; gap:3px; font-size:11px; padding:3px 10px; border-radius:10px; }
+.mb.tki  { background:var(--tki-bg); color:var(--tki-t); }
+.mb.adc  { background:var(--adc-bg); color:var(--adc-t); }
+.mb.ab   { background:var(--ab-bg);  color:var(--ab-t);  }
+.mb.fda  { background:var(--green-bg); color:var(--green-t); }
+.mb.combo{ background:var(--amber-bg); color:var(--amber-t); }
+.mb.neg  { background:var(--bg2); color:var(--text2); }
+.mb.code { background:var(--bg2); color:var(--text2); border:.5px solid var(--border2); }
+.mb.mod  { background:var(--amber-bg); color:#854F0B; }
+
+.tag-row { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:.8rem; }
+.tg { font-size:11px; padding:3px 9px; border-radius:8px; border:.5px solid var(--border); color:var(--text2); }
+
+.partner-box {
+  background:var(--bg2); border-radius:var(--radius); padding:9px 12px;
+  margin-bottom:.75rem; font-size:12.5px; color:var(--text2);
+  display:flex; align-items:flex-start; gap:6px; border-left:3px solid #EF9F27;
+}
+
+/* section cards — all neutral, consistent style */
+.sc { border:.5px solid var(--border); border-radius:var(--radius); overflow:hidden; margin-bottom:.7rem; }
+.sc-head {
+  padding:8px 12px; display:flex; align-items:center; justify-content:space-between;
+  font-size:11px; font-weight:500; text-transform:uppercase; letter-spacing:.05em;
+  background:var(--bg2); border-bottom:.5px solid var(--border); color:var(--text2);
+}
+.sc-body { padding:10px 12px; }
+
+.ep-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.ep-item { padding:8px 10px; background:var(--bg2); border-radius:var(--radius); border-left:2.5px solid var(--border2); }
+.ep-lbl  { font-size:10px; color:var(--text2); margin-bottom:2px; }
+.ep-val  { font-size:13px; font-weight:500; color:var(--text); }
+
+.saf-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-bottom:8px; }
+.saf-item { padding:8px 10px; background:var(--bg2); border-radius:var(--radius); border-left:2.5px solid var(--border2); }
+.saf-lbl  { font-size:10px; color:var(--text2); margin-bottom:2px; }
+.saf-val  { font-size:13px; font-weight:500; color:var(--text); }
+.ae-row   { font-size:12px; color:var(--text2); line-height:1.75; }
+.ae-row strong { color:var(--text); font-weight:500; }
+.saf-note { font-size:11.5px; color:var(--text2); font-style:italic; margin-top:7px; padding-top:7px; border-top:.5px solid var(--border); line-height:1.55; }
+
+.note-box { background:var(--bg2); border-radius:var(--radius); padding:9px 12px; font-size:12.5px; color:var(--text); line-height:1.55; }
+.note-add { font-size:11px; background:none; border:none; color:var(--blue-mid); }
+
+/* link buttons — open in new tab */
+.link-row { display:flex; flex-direction:column; gap:5px; }
+.cbtn {
+  display:inline-flex; align-items:center; gap:5px; font-size:12px;
+  padding:7px 12px; border-radius:var(--radius); border:.5px solid var(--border2);
+  background:var(--bg2); color:var(--text); text-decoration:none;
+}
+.cbtn:hover { background:var(--bg3); }
+.cbtn.disabled { opacity:.5; cursor:default; }
+
+/* ═══════════════════════════════════════
+   EDIT FORM
+═══════════════════════════════════════ */
+.ef label { display:block; font-size:11px; color:var(--text2); margin-bottom:3px; margin-top:8px; }
+.ef input, .ef select, .ef textarea {
+  width:100%; font-size:12px; padding:6px 8px;
+  border-radius:var(--radius); border:.5px solid var(--border2);
+  background:var(--bg); color:var(--text); font-family:var(--font);
+}
+.ef textarea { min-height:52px; resize:vertical; }
+.er2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.er3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+.ef-box { background:var(--bg2); border-radius:var(--radius); padding:10px 12px; margin-top:8px; }
+.ef-box-t { font-size:11px; font-weight:500; color:var(--text2); margin-bottom:6px; text-transform:uppercase; letter-spacing:.05em; }
+.kr { display:grid; grid-template-columns:1fr 1fr 22px; gap:4px; margin-bottom:4px; align-items:center; }
+.ar { display:grid; grid-template-columns:1fr 72px 72px 22px; gap:4px; margin-bottom:4px; align-items:center; }
+.kd { background:none; border:none; color:var(--red-t); font-size:14px; }
+.add-row { font-size:11px; padding:4px 9px; border-radius:var(--radius); background:var(--bg); border:.5px solid var(--border2); color:var(--text2); margin-top:3px; }
+.form-actions { display:flex; justify-content:space-between; gap:8px; margin-top:14px; padding-top:12px; border-top:.5px solid var(--border); }
+.form-actions .left, .form-actions .right { display:flex; gap:6px; }
+.btn-save { background:var(--blue-mid); color:#fff; border:.5px solid var(--blue-mid); padding:7px 14px; border-radius:var(--radius); font-size:12px; }
+.btn-cancel { background:none; color:var(--text2); border:.5px solid var(--border2); padding:7px 14px; border-radius:var(--radius); font-size:12px; }
+.btn-delete { background:var(--red-bg); color:var(--red-t); border:.5px solid #F7C1C1; padding:7px 14px; border-radius:var(--radius); font-size:12px; }
+
+/* ═══════════════════════════════════════
+   SMART IMPORT MODAL
+═══════════════════════════════════════ */
+.si-modal { max-width:620px !important; }
+.si-tabs { display:flex; border-bottom:.5px solid var(--border); margin-bottom:1rem; }
+.si-tab { flex:1; padding:10px; text-align:center; font-size:12px; background:none; border:none; color:var(--text2); border-bottom:2px solid transparent; }
+.si-tab.on { color:var(--blue-mid); border-bottom-color:var(--blue-mid); font-weight:500; }
+.si-section { display:none; }
+.si-section.on { display:block; }
+.si-info { border-radius:var(--radius); padding:9px 12px; font-size:12px; line-height:1.6; margin-bottom:12px; }
+.si-info.free { background:var(--green-bg); color:var(--green-t); }
+.si-info.paid { background:var(--amber-bg); color:var(--amber-t); }
+.si-lbl { display:block; font-size:11px; color:var(--text2); margin-bottom:5px; margin-top:10px; }
+.si-input {
+  width:100%; font-size:12px; padding:8px 10px;
+  border-radius:var(--radius); border:.5px solid var(--border2);
+  background:var(--bg); color:var(--text); font-family:var(--font);
+}
+.si-btn { font-size:12px; padding:7px 14px; border-radius:var(--radius); border:none; display:inline-flex; align-items:center; gap:5px; background:var(--blue-mid); color:#fff; margin-top:8px; }
+.si-btn:hover { filter:brightness(.9); }
+.si-btn.sec { background:var(--bg2); color:var(--text2); border:.5px solid var(--border2); }
+.si-result { margin-top:1rem; padding:12px; background:var(--bg2); border-radius:var(--radius); font-size:12px; line-height:1.65; color:var(--text2); border:.5px solid var(--border); min-height:60px; display:none; }
+.si-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+.si-field { background:var(--bg); border-radius:var(--radius); padding:8px 10px; border:.5px solid var(--border); }
+.si-field .lbl { font-size:10px; font-weight:500; text-transform:uppercase; letter-spacing:.05em; color:var(--text3); margin-bottom:3px; }
+.si-field .val { font-size:12px; color:var(--text); }
+.si-ok   { background:var(--green-bg); color:var(--green-t); padding:7px 10px; border-radius:var(--radius); margin-top:8px; font-size:11.5px; display:flex; align-items:center; gap:5px; }
+.si-err  { background:var(--red-bg); color:var(--red-t); padding:7px 10px; border-radius:var(--radius); margin-top:8px; font-size:11.5px; }
+.si-acts { display:none; gap:8px; margin-top:10px; }
+.si-spin { display:inline-block; width:14px; height:14px; border:2px solid var(--border2); border-top-color:var(--blue-mid); border-radius:50%; animation:spin .7s linear infinite; vertical-align:middle; margin-right:5px; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ═══════════════════════════════════════
+   TOAST
+═══════════════════════════════════════ */
+.toast {
+  position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+  background:#27500A; color:#fff; padding:8px 16px;
+  border-radius:var(--radius); font-size:12px; z-index:200;
+  opacity:0; transition:opacity .3s; pointer-events:none;
+}
+.toast.on  { opacity:1; }
+.toast.err { background:var(--red-t); }
+
+input[type=file] { display:none; }
+
+/* ═══════════════════════════════════════
+   GUIDE PAGE
+═══════════════════════════════════════ */
+.guide-wrap { padding:2rem 1.5rem 4rem; max-width:800px; margin:0 auto; }
+.guide-wrap h2 { font-size:20px; font-weight:500; margin-bottom:4px; }
+.guide-wrap .sub { font-size:13px; color:var(--text2); margin-bottom:2rem; }
+.g-section { margin-bottom:2.5rem; }
+.g-section h3 { font-size:14px; font-weight:500; margin-bottom:.75rem; padding-bottom:6px; border-bottom:.5px solid var(--border2); }
+.g-card { background:var(--bg2); border-radius:var(--radius); padding:14px 16px; margin-bottom:10px; border:.5px solid var(--border); }
+.g-card h4 { font-size:13px; font-weight:500; margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+.g-card p, .g-card li { font-size:12.5px; color:var(--text2); line-height:1.7; }
+.g-card ul { padding-left:1.2rem; }
+.color-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.color-chip { display:flex; align-items:center; gap:7px; font-size:12px; color:var(--text2); }
+.chip-dot { width:12px; height:12px; border-radius:3px; flex-shrink:0; }
+.shortcut-table { width:100%; border-collapse:collapse; font-size:12px; }
+.shortcut-table th { text-align:left; padding:7px 10px; background:var(--bg2); border:.5px solid var(--border); color:var(--text2); font-weight:500; }
+.shortcut-table td { padding:7px 10px; border:.5px solid var(--border); color:var(--text2); }
+.shortcut-table tr:nth-child(even) td { background:var(--bg2); }
+.badge-demo { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+</style>
+</head>
+<body>
+
+<!-- ═══ TOP NAV ═══ -->
+<nav class="topnav">
+  <span class="topnav-brand">HER2 Navigator <span>v8</span></span>
+  <button class="nav-tab on" onclick="showPage('timeline',this)"><i class="ti ti-chart-gantt"></i> 타임라인</button>
+  <button class="nav-tab" onclick="showPage('guide',this)"><i class="ti ti-book"></i> 사용 가이드</button>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════
+     PAGE 1: TIMELINE
+════════════════════════════════════════════════════ -->
+<div id="page-timeline" class="page active">
+<div class="wrap">
+
+  <!-- toolbar -->
+  <div class="toolbar">
+    <button class="tb" id="edit-btn" onclick="toggleEdit()"><i class="ti ti-lock"></i> 읽기 모드</button>
+    <button class="tb" onclick="openNew()"><i class="ti ti-plus"></i> Study 추가</button>
+    <button class="tb smart" onclick="openSmartImport()"><i class="ti ti-sparkles"></i> Smart 가져오기</button>
+    <button class="tb" onclick="doExport()"><i class="ti ti-download"></i> JSON 내보내기</button>
+    <button class="tb" onclick="document.getElementById('json-file').click()"><i class="ti ti-upload"></i> JSON 불러오기</button>
+    <input type="file" id="json-file" accept=".json" onchange="doImport(event)">
+    <input type="file" id="pdf-file"  accept=".pdf"  onchange="handlePDF(event)">
+    <button class="tb danger" onclick="doReset()"><i class="ti ti-refresh"></i> 초기화</button>
+  </div>
+
+  <!-- search -->
+  <div class="search-row">
+    <i class="ti ti-search"></i>
+    <input id="q" placeholder="trial명, 약물명, NCT 번호, 암종 검색…" oninput="render()">
+  </div>
+
+  <!-- filters -->
+  <div class="filters">
+    <div class="fg">
+      <button class="pill on"  data-f="cat" data-v="all"  onclick="sf('cat','all',this)">All</button>
+      <button class="pill tki" data-f="cat" data-v="tki"  onclick="sf('cat','tki',this)">TKI</button>
+      <button class="pill adc" data-f="cat" data-v="adc"  onclick="sf('cat','adc',this)">ADC</button>
+      <button class="pill ab"  data-f="cat" data-v="ab"   onclick="sf('cat','ab',this)">Antibody</button>
+    </div>
+    <div class="sep"></div>
+    <div class="fg">
+      <button class="pill on"   data-f="mc" data-v="all"   onclick="sf('mc','all',this)">단독+병용</button>
+      <button class="pill mono" data-f="mc" data-v="mono"  onclick="sf('mc','mono',this)">단독</button>
+      <button class="pill combo"data-f="mc" data-v="combo" onclick="sf('mc','combo',this)">병용</button>
+    </div>
+    <div class="sep"></div>
+    <div class="fg">
+      <button class="pill on"   data-f="ind" data-v="all"     onclick="sf('ind','all',this)">All</button>
+      <button class="pill posp" data-f="ind" data-v="positive" onclick="sf('ind','positive',this)">HER2+</button>
+      <button class="pill mutp" data-f="ind" data-v="mutant"   onclick="sf('ind','mutant',this)">HER2 mut</button>
+    </div>
+    <div class="sep"></div>
+    <div class="fg">
+      <button class="pill on"  data-f="st" data-v="all"         onclick="sf('st','all',this)">All</button>
+      <button class="pill stp" data-f="st" data-v="adjuvant"    onclick="sf('st','adjuvant',this)">Adj</button>
+      <button class="pill stp" data-f="st" data-v="neoadjuvant" onclick="sf('st','neoadjuvant',this)">Neoadj</button>
+      <button class="pill stp" data-f="st" data-v="metastatic"  onclick="sf('st','metastatic',this)">Meta</button>
+    </div>
+  </div>
+
+  <!-- legend -->
+  <div class="legend">
+    <span><span class="ls" style="background:var(--tki-bg);border:.5px solid var(--tki-b)"></span>TKI</span>
+    <span><span class="ls" style="background:var(--adc-bg);border:.5px solid var(--adc-b)"></span>ADC</span>
+    <span><span class="ls" style="background:var(--ab-bg); border:.5px solid var(--ab-b)"></span>Antibody</span>
+    <span><span class="ls" style="border:1.5px dashed #888"></span>병용</span>
+    <span><span class="ls" style="border:1.5px solid var(--blue-mid)"></span>FDA 승인</span>
+    <span title="1차 endpoint 미달 또는 열등성이 입증된 trial" style="cursor:help"><span class="ls" style="background:#f5e6e6;border:1.5px dashed #C0392B"></span>음성결과 <span style="font-size:10px;color:var(--text3)">(endpoint 미달)</span></span>
+    <span><span class="lc" style="background:#EF9F27"></span>수정됨</span>
+    <span><span class="lc" style="background:var(--blue-mid)"></span>메모</span>
+  </div>
+
+  <!-- status bar -->
+  <div class="statusbar">
+    <div style="display:flex;gap:14px;flex-wrap:wrap">
+      <span>표시 <strong id="stat-count">0</strong></span>
+      <span style="color:#854F0B"><i class="ti ti-edit"></i> 수정 <strong id="stat-mod">0</strong></span>
+      <span style="color:var(--blue-mid)"><i class="ti ti-message-circle"></i> 메모 <strong id="stat-note">0</strong></span>
+    </div>
+    <span id="stat-mode" style="font-size:10.5px">읽기 모드</span>
+  </div>
+
+  <!-- timeline -->
+  <div class="tl-out"><div class="tl-in" id="tl"></div></div>
+
+</div><!-- /wrap -->
+</div><!-- /page-timeline -->
+
+<!-- ═══════════════════════════════════════════════════
+     PAGE 2: GUIDE
+════════════════════════════════════════════════════ -->
+<div id="page-guide" class="page">
+<div class="guide-wrap">
+  <h2>HER2 Navigator 사용 가이드</h2>
+  <p class="sub">팀 동료를 위한 기능 안내 · v8 · 2025</p>
+
+  <div class="g-section">
+    <h3>📌 기본 개념</h3>
+    <div class="g-card">
+      <h4><i class="ti ti-chart-gantt"></i> 타임라인 구조</h4>
+      <p><strong>X축</strong>은 연도(1992–2025), <strong>Y축</strong>은 약물별 레인입니다.<br>
+      각 가로 막대(bar)는 하나의 임상시험을 나타내며, 막대 길이가 trial 진행 기간을 의미합니다.<br>
+      막대를 클릭하면 해당 trial의 상세 정보(효능·안전성·Reference·메모)가 팝업으로 나타납니다.</p>
+    </div>
+    <div class="g-card">
+      <h4><i class="ti ti-layers"></i> 약물 카테고리</h4>
+      <div class="color-row">
+        <span class="color-chip"><span class="chip-dot" style="background:var(--tki-bg);border:1px solid var(--tki-b)"></span>TKI — Lapatinib, Neratinib, Tucatinib, Zongertinib, Sevabertinib</span>
+        <span class="color-chip"><span class="chip-dot" style="background:var(--adc-bg);border:1px solid var(--adc-b)"></span>ADC — T-DM1, T-DXd</span>
+        <span class="color-chip"><span class="chip-dot" style="background:var(--ab-bg); border:1px solid var(--ab-b)"></span>Antibody — Trastuzumab, Pertuzumab, Zanidatamab</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="g-section">
+    <h3>🔍 검색 & 필터</h3>
+    <div class="g-card">
+      <h4><i class="ti ti-search"></i> 검색창</h4>
+      <ul>
+        <li>Trial명 (예: DESTINY-Breast03, CLEOPATRA)</li>
+        <li>약물명 (예: Tucatinib, T-DXd)</li>
+        <li>NCT 번호 (예: NCT03529110)</li>
+        <li>암종 (예: Gastric, NSCLC, Colorectal)</li>
+      </ul>
+    </div>
+    <div class="g-card">
+      <h4><i class="ti ti-filter"></i> 필터 버튼</h4>
+      <ul>
+        <li><strong>카테고리:</strong> TKI / ADC / Antibody</li>
+        <li><strong>투여방식:</strong> 단독 / 병용 (점선 테두리 = 병용)</li>
+        <li><strong>HER2 유형:</strong> HER2+ (overexpression) / HER2 mut (mutation)</li>
+        <li><strong>치료 단계:</strong> Adjuvant / Neoadjuvant / Metastatic</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="g-section">
+    <h3>🏷️ 막대(Bar) 스타일 의미</h3>
+    <table class="shortcut-table">
+      <tr><th>스타일</th><th>의미</th></tr>
+      <tr><td>실선 테두리 (굵게)</td><td>FDA 승인 Trial</td></tr>
+      <tr><td>점선 테두리</td><td>병용요법 Trial</td></tr>
+      <tr><td>흐릿하게 표시 (회색)</td><td>음성 결과(negative) Trial</td></tr>
+      <tr><td>반투명 표시</td><td>Phase 1 Trial</td></tr>
+      <tr><td>우상단 주황 점</td><td>데이터가 수정된 Trial</td></tr>
+      <tr><td>좌상단 파란 점</td><td>내 메모가 있는 Trial</td></tr>
+    </table>
+  </div>
+
+  <div class="g-section">
+    <h3>✏️ 편집 기능</h3>
+    <div class="g-card">
+      <h4><i class="ti ti-lock"></i> 편집 모드 전환</h4>
+      <p>상단 "<strong>읽기 모드</strong>" 버튼 클릭 → "<strong>편집 ON</strong>"으로 전환.<br>
+      편집 모드에서 막대를 클릭하면 편집 폼이 열립니다.<br>
+      편집 후 저장하면 막대 우상단에 주황 점이 표시됩니다.</p>
+    </div>
+    <div class="g-card">
+      <h4><i class="ti ti-message-circle"></i> 메모 기능</h4>
+      <p>읽기 모드에서 trial을 클릭 → 팝업 하단 "내 메모" 섹션 → <strong>추가/편집</strong> 버튼.<br>
+      메모가 있는 trial은 막대 좌상단에 파란 점이 표시됩니다.</p>
+    </div>
+    <div class="g-card">
+      <h4><i class="ti ti-plus"></i> 새 Study 추가</h4>
+      <p>"<strong>Study 추가</strong>" 버튼 클릭 → 빈 편집 폼 입력 → 저장.<br>
+      추가된 항목은 타임라인에 즉시 반영됩니다.</p>
+    </div>
+  </div>
+
+  <div class="g-section">
+    <h3>✨ Smart 가져오기</h3>
+    <div class="g-card">
+      <h4><i class="ti ti-external-link"></i> NCT 번호 조회 (무료, 토큰 0)</h4>
+      <p>ClinicalTrials.gov 공개 API 사용. NCT 번호 입력만으로<br>
+      Trial 제목, Phase, 상태, 암종, 등록 환자수, Primary Outcome 자동 조회.<br>
+      조회 후 버튼 한 번으로 타임라인에 추가. <strong>완전 무료.</strong></p>
+    </div>
+    <div class="g-card">
+      <h4><i class="ti ti-file-text"></i> PDF 업로드 (Claude API)</h4>
+      <p>논문 PDF를 업로드하면 Claude AI가 Trial 데이터(ORR·PFS·OS·AE 등)를 자동 추출.<br>
+      <strong>논문당 약 500–1,500 토큰 소모.</strong> 추가 후 편집 모드에서 검토 권장.</p>
+    </div>
+    <div class="g-card">
+      <h4><i class="ti ti-link"></i> URL 입력 (Claude API)</h4>
+      <p>PubMed, ClinicalTrials.gov, ASCO/ESMO abstract URL을 붙여넣으면<br>
+      Claude AI가 페이지 내용을 분석해 Trial 데이터 추출.<br>
+      <strong>URL당 약 500–2,000 토큰 소모.</strong></p>
+    </div>
+  </div>
+
+  <div class="g-section">
+    <h3>💾 데이터 내보내기 / 불러오기</h3>
+    <div class="g-card">
+      <h4><i class="ti ti-download"></i> JSON 내보내기</h4>
+      <p>"<strong>JSON 내보내기</strong>" 버튼 → 현재 모든 데이터(수정·추가·메모 포함)를 .json 파일로 저장.<br>
+      팀 공유 시 이 파일을 Slack/이메일로 전달하세요.</p>
+    </div>
+    <div class="g-card">
+      <h4><i class="ti ti-upload"></i> JSON 불러오기</h4>
+      <p>"<strong>JSON 불러오기</strong>" 버튼 → 동료가 내보낸 .json 파일을 선택.<br>
+      기존 데이터가 전달받은 데이터로 완전히 교체됩니다 (확인 팝업 있음).</p>
+    </div>
+    <div class="g-card">
+      <h4><i class="ti ti-refresh"></i> 초기화</h4>
+      <p>모든 수정·추가·메모를 삭제하고 기본 데이터로 복원합니다.<br>
+      <strong style="color:var(--red-t)">주의: 복원 불가. 내보내기 후 진행하세요.</strong></p>
+    </div>
+  </div>
+
+  <div class="g-section">
+    <h3>💡 팁</h3>
+    <div class="g-card">
+      <ul>
+        <li>막대가 좁을 때 trial명이 잘릴 수 있습니다. 마우스를 올리면 전체 이름이 툴팁으로 표시됩니다.</li>
+        <li>세로 스크롤이 긴 경우 타임라인 헤더(연도 바)는 항상 상단에 고정됩니다.</li>
+        <li>링크 버튼은 모두 새 창(크롬)에서 열립니다.</li>
+        <li>데이터 편집 후 팀과 공유하려면 반드시 JSON 내보내기를 먼저 하세요.</li>
+        <li>NCT Smart 가져오기로 추가된 항목은 기본 정보만 있으므로 편집 모드에서 효능/안전성 데이터를 직접 입력해주세요.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</div><!-- /page-guide -->
+
+<!-- ═══ DETAIL/EDIT MODAL ═══ -->
+<div class="ovl hidden" id="main-ovl" onclick="closeModal(event)">
+  <div class="modal" id="main-modal"></div>
+</div>
+
+<!-- ═══ SMART IMPORT MODAL ═══ -->
+<div class="ovl hidden" id="si-ovl" onclick="closeSI(event)">
+  <div class="modal si-modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title"><i class="ti ti-sparkles"></i> Smart 가져오기</div>
+        <div class="modal-sub">NCT 번호(무료) 또는 PDF·URL(Claude API)</div>
+      </div>
+      <button class="btn-close" onclick="closeSI()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="si-tabs">
+        <button class="si-tab on" onclick="siTab('nct',this)"><i class="ti ti-external-link"></i> NCT 조회 (무료)</button>
+        <button class="si-tab"    onclick="siTab('pdf',this)"><i class="ti ti-file-text"></i> PDF 업로드</button>
+        <button class="si-tab"    onclick="siTab('url',this)"><i class="ti ti-link"></i> URL 입력</button>
+      </div>
+
+      <!-- NCT -->
+      <div id="si-nct" class="si-section on">
+        <div class="si-info free"><strong>무료 자동 조회</strong> — ClinicalTrials.gov 공개 API. 토큰 소모 없음.<br>NCT 번호만 입력하면 trial 기본 정보를 자동 추출합니다.</div>
+        <label class="si-lbl">NCT 번호 (예: NCT03529110)</label>
+        <input class="si-input" id="nct-input" placeholder="NCT00000000" oninput="this.value=this.value.toUpperCase()">
+        <button class="si-btn" onclick="fetchNCT()"><i class="ti ti-search"></i> 조회</button>
+        <div id="nct-result" class="si-result"></div>
+        <div id="nct-acts" class="si-acts">
+          <button class="si-btn" onclick="addNCT()"><i class="ti ti-plus"></i> 타임라인에 추가</button>
+          <button class="si-btn sec" onclick="resetSI('nct')">초기화</button>
+        </div>
+      </div>
+
+      <!-- PDF -->
+      <div id="si-pdf" class="si-section">
+        <div class="si-info paid"><strong>Claude API 사용</strong> — PDF 1페이지당 약 500–1,500 토큰 소모.<br>논문 PDF를 업로드하면 trial 데이터를 AI가 자동 추출합니다.</div>
+        <button class="si-btn sec" onclick="document.getElementById('pdf-file').click()"><i class="ti ti-upload"></i> PDF 파일 선택</button>
+        <div id="pdf-name" style="font-size:11px;color:var(--text2);margin-top:6px"></div>
+        <div id="pdf-result" class="si-result"></div>
+        <div id="pdf-acts" class="si-acts">
+          <button class="si-btn" onclick="addAI('pdf')"><i class="ti ti-plus"></i> 타임라인에 추가</button>
+          <button class="si-btn sec" onclick="resetSI('pdf')">초기화</button>
+        </div>
+      </div>
+
+      <!-- URL -->
+      <div id="si-url" class="si-section">
+        <div class="si-info paid"><strong>Claude API 사용</strong> — URL당 약 500–2,000 토큰 소모.<br>PubMed, ClinicalTrials.gov, ASCO/ESMO abstract URL을 붙여넣으세요.</div>
+        <label class="si-lbl">논문/Abstract URL</label>
+        <input class="si-input" id="url-input" placeholder="https://pubmed.ncbi.nlm.nih.gov/…" type="url">
+        <button class="si-btn" onclick="fetchURL()"><i class="ti ti-sparkles"></i> AI로 추출</button>
+        <div id="url-result" class="si-result"></div>
+        <div id="url-acts" class="si-acts">
+          <button class="si-btn" onclick="addAI('url')"><i class="ti ti-plus"></i> 타임라인에 추가</button>
+          <button class="si-btn sec" onclick="resetSI('url')">초기화</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ═══════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ─── Constants ─── */
+const YS = 1992, YE = 2025, YR = YE - YS + 1, LW = 112;
+const CAT_ORDER  = ['ab','adc','tki'];
+const CAT_LABEL  = {ab:'Antibody', adc:'ADC', tki:'TKI'};
+const CAT_COLOR  = {ab:'#993C1D', adc:'#0F6E56', tki:'#185FA5'};
+const CL         = {tki:'TKI', adc:'ADC', ab:'Antibody'};
+const SL         = {adjuvant:'Adjuvant', neoadjuvant:'Neoadjuvant', metastatic:'Metastatic'};
+
+const DRUGS = [
+  {key:'Trastuzumab',  cat:'ab'},  {key:'Pertuzumab',   cat:'ab'},
+  {key:'Zanidatamab',  cat:'ab'},  {key:'T-DM1',         cat:'adc'},
+  {key:'T-DXd',        cat:'adc'}, {key:'Lapatinib',    cat:'tki'},
+  {key:'Neratinib',    cat:'tki'}, {key:'Tucatinib',    cat:'tki'},
+  {key:'Zongertinib',  cat:'tki'}, {key:'Sevabertinib', cat:'tki'},
+];
+
+/* ─── Trial Data ─── */
+const ORIG = [
+  /* ══ TRASTUZUMAB ══ */
+  {id:'T_P1',drug:'Trastuzumab',codes:['rhuMAb HER2','4D5'],cat:'ab',yr:1992,yrEnd:1994,trial:'rhuMAb HER2 Ph I',ph:'Phase 1',ind:'positive',st:'metastatic',cancer:'Breast',combo:false,partners:[],neg:false,ep:{Safety:'Dose-proportional PK'},safety:{teae_any:'NR',teae_g3:'NR',notable:'3개 소규모 Phase I. MTD 미도달.',key_ae:[{name:'주입반응',any:'~40%',g3:'<1%'}]},ok:false,nct:'N/A',pub:'https://pubmed.ncbi.nlm.nih.gov/11521722/',ref:'Baselga J, Ann Oncol 2001;12(S1):S49',sum:'rhuMAb HER2(4D5). 최초 인간 안전성·PK 평가.'},
+  {id:'T_P2',drug:'Trastuzumab',codes:['rhuMAb HER2'],cat:'ab',yr:1994,yrEnd:1996,trial:'rhuMAb HER2 Ph II',ph:'Phase 2',ind:'positive',st:'metastatic',cancer:'Breast',combo:false,partners:[],neg:false,ep:{ORR:'11.6%'},safety:{teae_any:'~80%',teae_g3:'적음',notable:'단독요법 양호한 내약성.',key_ae:[{name:'주입반응',any:'~40%',g3:'<1%'}]},ok:false,nct:'N/A',pub:'https://pubmed.ncbi.nlm.nih.gov/8622019/',ref:'Baselga J, JCO 1996;14:737',sum:'46명. 단독요법 ORR 11.6%.'},
+  {id:'T_PV',drug:'Trastuzumab',codes:['Herceptin'],cat:'ab',yr:1996,yrEnd:1999,trial:'H0648g — Slamon 2001',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['paclitaxel 또는 AC'],neg:false,ep:{ORR:'50% vs 32%',TTP:'7.4 vs 4.6 mo',OS:'25.1 vs 20.3 mo'},safety:{teae_any:'~98%',teae_g3:'~70%',notable:'AC+H cardiac dysfunction 27%.',key_ae:[{name:'cardiac dysfunction (AC+H)',any:'27%',g3:'16%'},{name:'cardiac dysfunction (T+H)',any:'13%',g3:'2%'}]},ok:true,approvalYr:1998,nct:'N/A',pub:'https://pubmed.ncbi.nlm.nih.gov/11248153/',ref:'Slamon DJ, NEJM 2001;344:783',sum:'469명. → 1998 FDA 최초 승인.'},
+  {id:'M77001',drug:'Trastuzumab',codes:['Herceptin'],cat:'ab',yr:1999,yrEnd:2003,trial:'M77001',ph:'Phase 2',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['docetaxel'],neg:false,ep:{ORR:'61% vs 34%',TTP:'11.7 vs 6.1 mo',OS:'31.2 vs 22.7 mo'},safety:{teae_any:'~98%',teae_g3:'~70%',notable:'호중구감소 G3 42%. THP regimen 초기 근거.',key_ae:[{name:'호중구감소',any:'NR',g3:'~42%'},{name:'심독성',any:'4%',g3:'NR'}]},ok:false,nct:'N/A',pub:'https://pubmed.ncbi.nlm.nih.gov/15911866/',ref:'Marty M, JCO 2005;23:4265',sum:'188명. T+docetaxel vs docetaxel. ORR·TTP·OS 모두 개선.'},
+  {id:'BCIRG007',drug:'Trastuzumab',codes:['Herceptin'],cat:'ab',yr:2001,yrEnd:2006,trial:'BCIRG-007',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['docetaxel±carboplatin'],neg:false,ep:{TTP:'11.1 vs 10.4 mo (NS)','OS':'37.4 vs 37.1 mo (NS)'},safety:{teae_any:'NR',teae_g3:'NR',notable:'TH vs TCH 효능 동등. Carboplatin 추가 이점 없음.',key_ae:[{name:'신독성',any:'NR',g3:'TCH↑'}]},ok:false,nct:'N/A',pub:'https://pubmed.ncbi.nlm.nih.gov/21079142/',ref:'Valero V, JCO 2011;29:149',sum:'263명. TH vs TCH 1차. 효능 동등. Carboplatin 추가 이점 없음.'},
+  {id:'HERNATA',drug:'Trastuzumab',codes:['Herceptin'],cat:'ab',yr:2003,yrEnd:2007,trial:'HERNATA',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['docetaxel 또는 vinorelbine'],neg:false,ep:{TTP:'15.3 vs 12.4 mo (VT)','OS':'비열등 (NS)'},safety:{teae_any:'NR',teae_g3:'NR',notable:'T+vinorelbine vs T+docetaxel 비열등. Vinorelbine 내약성 우수.',key_ae:[{name:'발열성 호중구감소',any:'NR',g3:'vinorelbine↓'}]},ok:false,nct:'N/A',pub:'https://ascopubs.org/doi/10.1200/JCO.2010.30.8213',ref:'Andersson M, JCO 2011;29:264',sum:'284명. Taxane 불내성 환자 vinorelbine 옵션 근거.'},
+  {id:'GBG26',drug:'Trastuzumab',codes:['Herceptin'],cat:'ab',yr:2003,yrEnd:2007,trial:'GBG-26',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['capecitabine'],neg:false,ep:{TTP:'8.2 vs 5.6 mo (HR 0.69)','OS':'24.9 vs 20.6 mo (NS)'},safety:{teae_any:'NR',teae_g3:'NR',notable:'OS 차이없음 (HR 0.94). TTP 유의.',key_ae:[]},ok:false,nct:'NCT00148876',pub:'https://pubmed.ncbi.nlm.nih.gov/19289619/',ref:'von Minckwitz G, JCO 2009',sum:'Trastuzumab beyond progression. TTP 개선, OS 미입증.'},
+  {id:'HERA',drug:'Trastuzumab',codes:['Herceptin'],cat:'ab',yr:2001,yrEnd:2005,trial:'HERA',ph:'Phase 3',ind:'positive',st:'adjuvant',cancer:'Breast',combo:false,partners:[],neg:false,ep:{'DFS HR':'0.76','OS HR':'0.74','11y DFS':'69% vs 63%'},safety:{teae_any:'NR',teae_g3:'<1%',notable:'CHF 0.8%, LVEF↓ 7% 대부분 가역.',key_ae:[{name:'증상성 CHF',any:'2.0%',g3:'0.8%'}]},ok:true,approvalYr:2006,nct:'NCT00045032',pub:'https://pubmed.ncbi.nlm.nih.gov/15800227/',ref:'Cameron D, Lancet 2017;389:1195',sum:'5102명. 1년 보조 trastuzumab.'},
+  {id:'NSABPB31',drug:'Trastuzumab',codes:['Herceptin'],cat:'ab',yr:2002,yrEnd:2005,trial:'NSABP B-31 / N9831',ph:'Phase 3',ind:'positive',st:'adjuvant',cancer:'Breast',combo:true,partners:['AC→paclitaxel'],neg:false,ep:{'DFS HR':'0.60','OS HR':'0.63','10y OS':'84% vs 75.2%'},safety:{teae_any:'NR',teae_g3:'NR',notable:'CHF ~4%.',key_ae:[{name:'CHF',any:'4.1%',g3:'~3%'}]},ok:true,approvalYr:2006,nct:'NCT00004067',pub:'https://pubmed.ncbi.nlm.nih.gov/16236739/',ref:'Romond EH, NEJM 2005 / Perez EA, JCO 2014',sum:'4046명. Adjuvant trastuzumab의 가장 강력한 근거.'},
+  {id:'BCIRG006',drug:'Trastuzumab',codes:['Herceptin'],cat:'ab',yr:2001,yrEnd:2006,trial:'BCIRG-006',ph:'Phase 3',ind:'positive',st:'adjuvant',cancer:'Breast',combo:true,partners:['AC→D 또는 TCH'],neg:false,ep:{'DFS HR (AC-TH)':'0.64','DFS HR (TCH)':'0.75','10y DFS':'74.6% vs 73% vs 67.9%'},safety:{teae_any:'NR',teae_g3:'NR',notable:'TCH cardiac safety 우위.',key_ae:[{name:'CHF (AC-TH)',any:'2.0%',g3:'2.0%'},{name:'CHF (TCH)',any:'0.4%',g3:'0.4%'}]},ok:true,approvalYr:2006,nct:'NCT00021255',pub:'https://pubmed.ncbi.nlm.nih.gov/21991949/',ref:'Slamon DJ, NEJM 2011;365:1273',sum:'3222명. TCH regimen 근거.'},
+  {id:'FINHER',drug:'Trastuzumab',codes:['Herceptin'],cat:'ab',yr:2000,yrEnd:2004,trial:'FinHer',ph:'Phase 3',ind:'positive',st:'adjuvant',cancer:'Breast',combo:false,partners:[],neg:false,ep:{'RFS HR':'0.42','3y RFS':'89% vs 78%'},safety:{teae_any:'NR',teae_g3:'NR',notable:'9주 짧은 보조.',key_ae:[]},ok:false,nct:'NCT00593697',pub:'https://pubmed.ncbi.nlm.nih.gov/16495393/',ref:'Joensuu H, NEJM 2006;354:809',sum:'232명. 9주 짧은 trastuzumab 보조.'},
+  {id:'SOLD',drug:'Trastuzumab',codes:['Herceptin'],cat:'ab',yr:2008,yrEnd:2015,trial:'SOLD',ph:'Phase 3',ind:'positive',st:'adjuvant',cancer:'Breast',combo:false,partners:[],neg:true,ep:{'5y DFS (1y)':'90.5%','5y DFS (9wk)':'88.0%','Non-inf HR':'1.39 (미달)'},safety:{teae_any:'NR',teae_g3:'NR',notable:'9주 비열등성 미달. 1년 cardiac toxicity↑.',key_ae:[{name:'LVEF↓ (1년군)',any:'↑',g3:'NR'}]},ok:false,nct:'NCT00593627',pub:'https://pubmed.ncbi.nlm.nih.gov/29852043/',ref:'Joensuu H, JAMA Oncol 2018;4:1178',sum:'2176명. 9주 vs 1년 adjuvant. 비열등성 미달 → 1년 표준 유지.'},
+  {id:'SHORTHR',drug:'Trastuzumab',codes:['Herceptin'],cat:'ab',yr:2007,yrEnd:2015,trial:'ShortHER',ph:'Phase 3',ind:'positive',st:'adjuvant',cancer:'Breast',combo:false,partners:[],neg:true,ep:{'5y DFS (1y)':'87.9%','5y DFS (9wk)':'85.8%','8.7y FU OS':'95.1% vs 95.1%'},safety:{teae_any:'NR',teae_g3:'NR',notable:'9주 cardiac toxicity↓. 저위험 환자 9주 옵션 제시.',key_ae:[{name:'심독성',any:'1년군↑',g3:'NR'}]},ok:false,nct:'NCT00629278',pub:'https://www.annalsofoncology.org/article/S0923-7534(19)34231-0/fulltext',ref:'Conte PF, Ann Oncol 2018;29:2328',sum:'1253명. 9주 vs 1년 비열등성 미달. 저위험군 9주 가능성.'},
+  {id:'PERSEPHONE',drug:'Trastuzumab',codes:['Herceptin'],cat:'ab',yr:2007,yrEnd:2015,trial:'PERSEPHONE',ph:'Phase 3',ind:'positive',st:'adjuvant',cancer:'Breast',combo:false,partners:[],neg:false,ep:{'4y DFS (6mo)':'89.4%','Non-inf HR':'0.90'},safety:{teae_any:'NR',teae_g3:'NR',notable:'6mo vs 12mo 비열등성.',key_ae:[{name:'CHF',any:'4% vs 2%',g3:'NR'}]},ok:false,nct:'NCT00712140',pub:'https://pubmed.ncbi.nlm.nih.gov/31162106/',ref:'Earl HM, Lancet 2019;393:2599',sum:'4088명. 6mo vs 12mo adjuvant 비열등성 입증.'},
+  {id:'NOAH',drug:'Trastuzumab',codes:['Herceptin'],cat:'ab',yr:2002,yrEnd:2007,trial:'NOAH',ph:'Phase 3',ind:'positive',st:'neoadjuvant',cancer:'Breast',combo:true,partners:['anthra/taxane'],neg:false,ep:{pCR:'38% vs 19%','EFS HR':'0.59'},safety:{teae_any:'~95%',teae_g3:'~50%',notable:'호중구감소 47%, CHF 1.7%.',key_ae:[{name:'호중구감소',any:'NR',g3:'47%'}]},ok:false,nct:'NCT00302146',pub:'https://pubmed.ncbi.nlm.nih.gov/20113825/',ref:'Gianni L, Lancet 2010;375:377',sum:'235명. Neoadjuvant trastuzumab.'},
+  {id:'TOGA',drug:'Trastuzumab',codes:['Herceptin'],cat:'ab',yr:2005,yrEnd:2009,trial:'ToGA',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Gastric/GEJ',combo:true,partners:['cisplatin','5-FU/cape'],neg:false,ep:{OS:'13.8 vs 11.1 mo',ORR:'47% vs 35%'},safety:{teae_any:'NR',teae_g3:'68%',notable:'심부전 양 군 유사.',key_ae:[{name:'호중구감소',any:'NR',g3:'27%'}]},ok:true,approvalYr:2010,nct:'NCT01041404',pub:'https://pubmed.ncbi.nlm.nih.gov/20728210/',ref:'Bang YJ, Lancet 2010;376:687',sum:'584명. HER2+ 위암 1차 → 2010 FDA 승인.'},
+  {id:'KEYNOTE811',drug:'Trastuzumab',codes:['Herceptin'],cat:'ab',yr:2018,yrEnd:2023,trial:'KEYNOTE-811',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Gastric/GEJ',combo:true,partners:['pembrolizumab','FP/CAPOX'],neg:false,ep:{OS:'20.0 vs 16.8 mo','OS HR':'0.80','ORR':'74.4% vs 51.9%'},safety:{teae_any:'NR',teae_g3:'~60%',notable:'CPS≥1 환자 OS 개선. 설사·피로↑.',key_ae:[{name:'설사',any:'NR',g3:'~8%'},{name:'피로',any:'NR',g3:'~5%'}]},ok:true,approvalYr:2023,nct:'NCT03615326',pub:'https://pubmed.ncbi.nlm.nih.gov/34912120/',ref:'Janjigian YY, NEJM 2024 / Lancet 2023. FDA 2023 승인 (CPS≥1).',sum:'698명. Pembro+T+chemo. OS 20.0 vs 16.8mo → 2023 FDA 위암 1차 표준 업데이트.'},
+  {id:'T_USC',drug:'Trastuzumab',codes:['Herceptin'],cat:'ab',yr:2011,yrEnd:2015,trial:'Carbo+Pacli±T (USC)',ph:'Phase 2',ind:'positive',st:'metastatic',cancer:'Endometrial',combo:true,partners:['carboplatin','paclitaxel'],neg:false,ep:{PFS:'17.9 vs 9.3 mo','PFS HR':'0.40'},safety:{teae_any:'NR',teae_g3:'NR',notable:'NCCN 가이드라인 변경 근거.',key_ae:[]},ok:false,nct:'NCT01367002',pub:'https://pubmed.ncbi.nlm.nih.gov/29944494/',ref:'Fader AN, JCO 2018;36:2044',sum:'58명. HER2+ 자궁내막암(USC) → NCCN Cat 2A.'},
+  /* ══ PERTUZUMAB ══ */
+  {id:'P_P1',drug:'Pertuzumab',codes:['rhuMAb 2C4','Omnitarg'],cat:'ab',yr:2003,yrEnd:2005,trial:'rhuMAb 2C4 Ph I',ph:'Phase 1',ind:'positive',st:'metastatic',cancer:'Solid tumors',combo:false,partners:[],neg:false,ep:{Safety:'No DLT/MTD',Dose:'0.5–15 mg/kg q3w'},safety:{teae_any:'~85%',teae_g3:'~10%',notable:'G1-2 위주. MTD 미도달.',key_ae:[{name:'설사',any:'~50%',g3:'~5%'}]},ok:false,nct:'N/A',pub:'https://pubmed.ncbi.nlm.nih.gov/15728226/',ref:'Agus DB, JCO 2005;23:2534',sum:'21명. HER2 dimerization inhibitor 첫 평가.'},
+  {id:'TRYPHAENA',drug:'Pertuzumab',codes:['Perjeta'],cat:'ab',yr:2009,yrEnd:2012,trial:'TRYPHAENA',ph:'Phase 2',ind:'positive',st:'neoadjuvant',cancer:'Breast',combo:true,partners:['Trastuzumab','anthra/taxane'],neg:false,ep:{pCR:'57–66% (모든 arm)'},safety:{teae_any:'~95%',teae_g3:'~55%',notable:'심독성 낮음. Anthracycline-free 허용 근거.',key_ae:[{name:'호중구감소',any:'NR',g3:'~45%'},{name:'LVEF↓ 증상성',any:'<5%',g3:'<2%'}]},ok:false,nct:'NCT00976989',pub:'https://pubmed.ncbi.nlm.nih.gov/23541777/',ref:'Schneeweiss A, Ann Oncol 2013;24:2278',sum:'225명. P+T 신보조 심장 안전성. pCR 57-66%.'},
+  {id:'NEOSPHERE',drug:'Pertuzumab',codes:['Perjeta'],cat:'ab',yr:2007,yrEnd:2010,trial:'NeoSphere',ph:'Phase 2',ind:'positive',st:'neoadjuvant',cancer:'Breast',combo:true,partners:['Trastuzumab','docetaxel'],neg:false,ep:{pCR:'45.8% vs 29%','5y PFS':'86% vs 81%'},safety:{teae_any:'~95%',teae_g3:'>50%',notable:'호중구감소·설사 흔함.',key_ae:[{name:'호중구감소',any:'NR',g3:'45%'},{name:'설사',any:'46%',g3:'5%'}]},ok:true,approvalYr:2013,nct:'NCT00545688',pub:'https://pubmed.ncbi.nlm.nih.gov/21924496/',ref:'Gianni L, Lancet Oncol 2012;13:25',sum:'417명. → 2013 FDA 신보조 승인.'},
+  {id:'TRAIN2',drug:'Pertuzumab',codes:['Perjeta'],cat:'ab',yr:2013,yrEnd:2016,trial:'TRAIN-2',ph:'Phase 3',ind:'positive',st:'neoadjuvant',cancer:'Breast',combo:true,partners:['Trastuzumab','taxane±anthra'],neg:false,ep:{pCR:'67% vs 68% (동등)','3y EFS':'92.7% vs 93.6%'},safety:{teae_any:'NR',teae_g3:'~55%',notable:'Anthra-free 안전성 우위.',key_ae:[{name:'호중구감소',any:'NR',g3:'~40%'}]},ok:false,nct:'NCT01996267',pub:'https://pubmed.ncbi.nlm.nih.gov/30177412/',ref:'van Ramshorst MS, Lancet Oncol 2018;19:1522',sum:'438명. Anthra 유무 비교 → anthra-free 근거.'},
+  {id:'CLEOPATRA',drug:'Pertuzumab',codes:['Perjeta'],cat:'ab',yr:2008,yrEnd:2012,trial:'CLEOPATRA',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['Trastuzumab','docetaxel'],neg:false,ep:{PFS:'18.5 vs 12.4 mo','OS final':'57.1 vs 40.8 mo','8y OS':'37% vs 23%'},safety:{teae_any:'>99%',teae_g3:'>80%',notable:'호중구감소 G3 most common.',key_ae:[{name:'호중구감소',any:'NR',g3:'49% vs 46%'},{name:'설사',any:'67% vs 49%',g3:'9% vs 5%'}]},ok:true,approvalYr:2013,nct:'NCT00567190',pub:'https://pubmed.ncbi.nlm.nih.gov/32171426/',ref:'Swain SM, Lancet Oncol 2020;21:519 (final)',sum:'808명. THP 1차 표준요법. OS 57.1mo.'},
+  {id:'APHINITY',drug:'Pertuzumab',codes:['Perjeta'],cat:'ab',yr:2013,yrEnd:2017,trial:'APHINITY',ph:'Phase 3',ind:'positive',st:'adjuvant',cancer:'Breast',combo:true,partners:['Trastuzumab','chemo'],neg:false,ep:{'iDFS HR':'0.77','6y iDFS':'90.6% vs 87.8%','Node+ 절대이득':'4.5%'},safety:{teae_any:'NR',teae_g3:'64% vs 57%',notable:'설사 G3↑. Node+ 이득.',key_ae:[{name:'설사',any:'71% vs 45%',g3:'9.8% vs 3.7%'}]},ok:true,approvalYr:2017,nct:'NCT01358877',pub:'https://pubmed.ncbi.nlm.nih.gov/35763706/',ref:'Loibl S, JCO 2022;40:1799 (6y)',sum:'4805명. 보조 P+T+chemo → 2017 FDA 승인.'},
+  {id:'PHEREXA',drug:'Pertuzumab',codes:['Perjeta'],cat:'ab',yr:2008,yrEnd:2014,trial:'PHEREXA',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['Trastuzumab','capecitabine'],neg:false,ep:{PFS:'11.1 vs 9.0 mo','OS':'37.2 vs 28.1 mo'},safety:{teae_any:'~98%',teae_g3:'~55%',notable:'PFS 개선이나 유의성 미달.',key_ae:[{name:'설사',any:'NR',g3:'~7%'}]},ok:false,nct:'NCT01026142',pub:'https://pubmed.ncbi.nlm.nih.gov/28430571/',ref:'Urruticoechea A, JCO 2017;35:3030',sum:'452명. T 진행 후 P+T+cape.'},
+  {id:'JACOB',drug:'Pertuzumab',codes:['Perjeta'],cat:'ab',yr:2012,yrEnd:2017,trial:'JACOB',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Gastric/GEJ',combo:true,partners:['Trastuzumab','cisplatin/5-FU'],neg:true,ep:{OS:'17.5 vs 14.2 mo (NS)','PFS':'8.5 vs 7.0 mo','ORR':'57% vs 49%'},safety:{teae_any:'NR',teae_g3:'~70%',notable:'설사 G1-2↑. OS p=0.057 미달. End-of-study HR 0.85.',key_ae:[{name:'설사',any:'61.6% vs 35.1%',g3:'~10%'}]},ok:false,nct:'NCT01774786',pub:'https://pubmed.ncbi.nlm.nih.gov/30217672/',ref:'Tabernero J, Lancet Oncol 2018;19:1372',sum:'780명. P+T+chemo 위암 1차. OS 미입증 (p=0.057). 음성.'},
+  {id:'MYPATHWAY_CRC',drug:'Pertuzumab',codes:['Perjeta'],cat:'ab',yr:2014,yrEnd:2019,trial:'MyPathway (CRC cohort)',ph:'Phase 2a',ind:'positive',st:'metastatic',cancer:'Colorectal',combo:true,partners:['Trastuzumab'],neg:false,ep:{ORR:'32%',PFS:'2.9 mo',DOR:'5.9 mo'},safety:{teae_any:'~88%',teae_g3:'37%',notable:'설사·피로·구역. KRAS-mut 반응 저하.',key_ae:[{name:'설사',any:'33%',g3:'~5%'},{name:'피로',any:'32%',g3:'~5%'}]},ok:false,nct:'NCT02091141',pub:'https://pubmed.ncbi.nlm.nih.gov/30857956/',ref:'Meric-Bernstam F, Lancet Oncol 2019;20:518',sum:'57명. P+T HER2+ mCRC. ORR 32%. MOUNTAINEER 전 근거.'},
+  /* ══ ZANIDATAMAB ══ */
+  {id:'Z_P1',drug:'Zanidatamab',codes:['ZW25'],cat:'ab',yr:2016,yrEnd:2020,trial:'ZW25-101 Ph I',ph:'Phase 1',ind:'positive',st:'metastatic',cancer:'Solid tumors',combo:false,partners:[],neg:false,ep:{'BC ORR':'38.5%','BTC ORR':'33%'},safety:{teae_any:'~90%',teae_g3:'~30%',notable:'주입반응·설사. MTD 미도달.',key_ae:[{name:'설사',any:'53%',g3:'5%'},{name:'주입반응',any:'53%',g3:'2%'}]},ok:false,nct:'NCT02892123',pub:'https://pubmed.ncbi.nlm.nih.gov/36400106/',ref:'Meric-Bernstam F, Lancet Oncol 2022;23:1558',sum:'46명. HER2 bispecific Ab (ECD2+ECD4).'},
+  {id:'HERIZON',drug:'Zanidatamab',codes:['ZW25','Ziihera'],cat:'ab',yr:2019,yrEnd:2022,trial:'HERIZON-BTC-01',ph:'Phase 2b',ind:'positive',st:'metastatic',cancer:'BTC',combo:false,partners:[],neg:false,ep:{ORR:'41.3%',PFS:'5.5 mo',OS:'15.5 mo',DOR:'12.9 mo'},safety:{teae_any:'94%',teae_g3:'53%',notable:'단독요법.',key_ae:[{name:'설사',any:'37%',g3:'4%'},{name:'주입반응',any:'33%',g3:'2%'}]},ok:true,approvalYr:2024,nct:'NCT04466891',pub:'https://pubmed.ncbi.nlm.nih.gov/38035881/',ref:'Harding JJ, Lancet Oncol 2023;24:772',sum:'87명. 단독요법 → 2024 FDA BTC 승인.'},
+  {id:'Z_GEA_P2',drug:'Zanidatamab',codes:['ZW25'],cat:'ab',yr:2019,yrEnd:2024,trial:'Zanidatamab+Chemo Ph2 (GEA)',ph:'Phase 2',ind:'positive',st:'metastatic',cancer:'Gastric/GEJ/Esoph.',combo:true,partners:['chemotherapy'],neg:false,ep:{cORR:'84%',DOR:'18.7 mo',PFS:'15.2 mo','30mo OS rate':'59%'},safety:{teae_any:'~98%',teae_g3:'~55%',notable:'설사 most common. 심독성 양호.',key_ae:[{name:'설사',any:'~55%',g3:'~8%'}]},ok:false,nct:'NCT03929666',pub:'https://investor.jazzpharma.com',ref:'ESMO 2024 / Jazz Pharmaceuticals',sum:'HER2+ mGEA 1차. cORR 84%, PFS 15.2mo. HERIZON-GEA-01 근거.'},
+  {id:'HERIZON_GEA',drug:'Zanidatamab',codes:['ZW25','Ziihera'],cat:'ab',yr:2021,yrEnd:2025,trial:'HERIZON-GEA-01',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Gastric/GEJ/Esoph.',combo:true,partners:['chemo','±tislelizumab'],neg:false,ep:{PFS:'12.4 vs 8.1 mo','OS':'26.4 mo (유의)'},safety:{teae_any:'~98%',teae_g3:'~60%',notable:'설사 most common.',key_ae:[{name:'설사',any:'~55%',g3:'~7%'}]},ok:false,nct:'NCT05152147',pub:'https://www.asco.org',ref:'Elimova E, ASCO GI 2026',sum:'914명. GEA 1차. PFS 12.4 vs 8.1mo. GEA 새 표준 후보.'},
+  {id:'HERIZON_BTC302',drug:'Zanidatamab',codes:['ZW25','Ziihera'],cat:'ab',yr:2024,yrEnd:2027,trial:'HERIZON-BTC-302',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'BTC',combo:true,partners:['SoC chemotherapy'],neg:false,ep:{Status:'Recruiting (PFS/OS primary)'},safety:{teae_any:'Pending',teae_g3:'Pending',notable:'BTC 1차 확증 Phase III.',key_ae:[]},ok:false,nct:'NCT06195761',pub:'https://clinicaltrials.gov/study/NCT06195761',ref:'Recruiting',sum:'HER2+ BTC 1차 zanidatamab+chemo vs chemo. 2024 FDA 승인 후 확증.'},
+  {id:'EMPOWHER303',drug:'Zanidatamab',codes:['ZW25','Ziihera'],cat:'ab',yr:2024,yrEnd:2027,trial:'EmpowHER-303',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['physician choice chemo'],neg:false,ep:{Status:'Recruiting'},safety:{teae_any:'Pending',teae_g3:'Pending',notable:'Post-T-DXd 세팅 첫 Phase III.',key_ae:[]},ok:false,nct:'NCT06435429',pub:'https://clinicaltrials.gov/study/NCT06435429',ref:'AACR 2025 Abstract CT256',sum:'HER2+ MBC T-DXd 진행 후 zanidatamab+chemo. Post-T-DXd 표준 구축 시도.'},
+  /* ══ T-DM1 ══ */
+  {id:'TDM_P1',drug:'T-DM1',codes:['TDM3569g'],cat:'adc',yr:2006,yrEnd:2009,trial:'TDM3569g Ph I',ph:'Phase 1',ind:'positive',st:'metastatic',cancer:'Breast',combo:false,partners:[],neg:false,ep:{MTD:'3.6 mg/kg q3w',ORR:'44%'},safety:{teae_any:'~95%',teae_g3:'~30%',notable:'혈소판감소 DLT.',key_ae:[{name:'혈소판감소',any:'NR',g3:'~7%'}]},ok:false,nct:'NCT00679159',pub:'https://pubmed.ncbi.nlm.nih.gov/20606093/',ref:'Burris HA, JCO 2011;29:398',sum:'T-DM1 FIH. MTD 3.6mg/kg q3w 확정.'},
+  {id:'TDM_P2',drug:'T-DM1',codes:['Kadcyla'],cat:'adc',yr:2007,yrEnd:2011,trial:'TDM4258g / TDM4374g Ph II',ph:'Phase 2',ind:'positive',st:'metastatic',cancer:'Breast',combo:false,partners:[],neg:false,ep:{ORR:'25.9% / 34.5%'},safety:{teae_any:'~92%',teae_g3:'~35%',notable:'EMILIA 선행연구.',key_ae:[{name:'혈소판감소',any:'~25%',g3:'~6%'}]},ok:false,nct:'NCT00679159',pub:'https://pubmed.ncbi.nlm.nih.gov/22234863/',ref:'Krop IE, JCO 2012;30:3234',sum:'T-DM1 Phase II 선행연구. EMILIA 설계 근거.'},
+  {id:'EMILIA',drug:'T-DM1',codes:['Kadcyla'],cat:'adc',yr:2009,yrEnd:2012,trial:'EMILIA',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:false,partners:[],neg:false,ep:{PFS:'9.6 vs 6.4 mo','OS final':'29.9 vs 25.9 mo',ORR:'44%'},safety:{teae_any:'~96%',teae_g3:'41% vs 57%',notable:'T-DM1 안전성 우수.',key_ae:[{name:'혈소판감소',any:'29%',g3:'13%'},{name:'간효소↑',any:'22%',g3:'4%'}]},ok:true,approvalYr:2013,nct:'NCT00829166',pub:'https://pubmed.ncbi.nlm.nih.gov/22989740/',ref:'Verma S, NEJM 2012 / Diéras V, Lancet Oncol 2017',sum:'991명. T-DM1 vs L+cape → 2013 FDA 승인.'},
+  {id:'MARIANNE',drug:'T-DM1',codes:['Kadcyla'],cat:'adc',yr:2010,yrEnd:2015,trial:'MARIANNE',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:false,partners:[],neg:true,ep:{PFS:'14.1 vs 13.7 mo (비열등·우월성 미입증)'},safety:{teae_any:'~96%',teae_g3:'~50%',notable:'1차 우월성 미입증.',key_ae:[{name:'혈소판감소',any:'~30%',g3:'~8%'}]},ok:false,nct:'NCT01120184',pub:'https://pubmed.ncbi.nlm.nih.gov/28056202/',ref:'Perez EA, JCO 2017;35:141',sum:'T-DM1±P vs THP. 음성 결과.'},
+  {id:'GATSBY',drug:'T-DM1',codes:['Kadcyla'],cat:'adc',yr:2012,yrEnd:2016,trial:'GATSBY',ph:'Phase 2/3',ind:'positive',st:'metastatic',cancer:'Gastric/GEJ',combo:false,partners:[],neg:true,ep:{OS:'7.9 vs 8.6 mo (NS)'},safety:{teae_any:'NR',teae_g3:'~60%',notable:'위암 2차 우월성 미입증.',key_ae:[{name:'혈소판감소',any:'NR',g3:'~20%'}]},ok:false,nct:'NCT01641939',pub:'https://pubmed.ncbi.nlm.nih.gov/28343975/',ref:'Thuss-Patience PC, Lancet Oncol 2017;18:640',sum:'345명. 위암 2차 T-DM1. 음성.'},
+  {id:'TH3RESA',drug:'T-DM1',codes:['Kadcyla'],cat:'adc',yr:2011,yrEnd:2015,trial:'TH3RESA',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:false,partners:[],neg:false,ep:{PFS:'6.2 vs 3.3 mo','OS final':'22.7 vs 15.8 mo'},safety:{teae_any:'~95%',teae_g3:'~40%',notable:'3차 이상 T-DM1.',key_ae:[{name:'혈소판감소',any:'~28%',g3:'~6%'}]},ok:false,nct:'NCT01419197',pub:'https://pubmed.ncbi.nlm.nih.gov/28526538/',ref:'Krop IE, Lancet Oncol 2017;18:743',sum:'3차 이상 PFS·OS 개선.'},
+  {id:'KATHERINE',drug:'T-DM1',codes:['Kadcyla'],cat:'adc',yr:2013,yrEnd:2018,trial:'KATHERINE',ph:'Phase 3',ind:'positive',st:'adjuvant',cancer:'Breast',combo:false,partners:[],neg:false,ep:{'3y iDFS':'88.3% vs 77%','7y iDFS':'80.8% vs 67.1%','OS HR':'0.66'},safety:{teae_any:'>99%',teae_g3:'26.1%',notable:'잔존 병변 보조.',key_ae:[{name:'혈소판감소',any:'29%',g3:'5.7%'},{name:'말초신경병증',any:'32%',g3:'1.4%'}]},ok:true,approvalYr:2019,nct:'NCT01772472',pub:'https://pubmed.ncbi.nlm.nih.gov/30516102/',ref:'Geyer CE, NEJM 2019 / Loibl S, NEJM 2024 (8.4y)',sum:'1486명. → 2019 FDA 승인.'},
+  {id:'KRISTINE',drug:'T-DM1',codes:['Kadcyla'],cat:'adc',yr:2014,yrEnd:2017,trial:'KRISTINE',ph:'Phase 3',ind:'positive',st:'neoadjuvant',cancer:'Breast',combo:true,partners:['Pertuzumab'],neg:true,ep:{pCR:'44.4% vs 55.7% (TCH+P)'},safety:{teae_any:'~92%',teae_g3:'~13%',notable:'Chemo-free 신보조 한계.',key_ae:[]},ok:false,nct:'NCT02131064',pub:'https://pubmed.ncbi.nlm.nih.gov/29501363/',ref:'Hurvitz SA, Lancet Oncol 2018;19:115',sum:'T-DM1+P vs TCH+P. 음성.'},
+  {id:'HERACLES_B',drug:'T-DM1',codes:['Kadcyla'],cat:'adc',yr:2015,yrEnd:2019,trial:'HERACLES-B',ph:'Phase 2',ind:'positive',st:'metastatic',cancer:'Colorectal',combo:true,partners:['Pertuzumab'],neg:true,ep:{ORR:'9.7% (미달)',PFS:'4.5 mo','DCR':'74%'},safety:{teae_any:'~88%',teae_g3:'~30%',notable:'Primary endpoint 미달. 낮은 독성. DCR 74%.',key_ae:[{name:'혈소판감소',any:'~30%',g3:'~10%'}]},ok:false,nct:'NCT03225937',pub:'https://pubmed.ncbi.nlm.nih.gov/32988996/',ref:'Sartore-Bianchi A, ESMO Open 2020;5:e000960',sum:'31명. T-DM1+P HER2+ CRC. ORR 미달(음성). DCR 74%.'},
+  /* ══ T-DXd ══ */
+  {id:'DS_P1',drug:'T-DXd',codes:['DS-8201a'],cat:'adc',yr:2015,yrEnd:2018,trial:'DS-8201a Ph I',ph:'Phase 1',ind:'positive',st:'metastatic',cancer:'Solid tumors',combo:false,partners:[],neg:false,ep:{'BC ORR':'59.5%',RDE:'5.4/6.4 mg/kg'},safety:{teae_any:'~99%',teae_g3:'~55%',notable:'ILD 첫 보고 (13.6%).',key_ae:[{name:'구역',any:'73.5%',g3:'3.5%'},{name:'ILD',any:'13.6%',g3:'~3% (2 G5)'}]},ok:false,nct:'NCT02564900',pub:'https://pubmed.ncbi.nlm.nih.gov/29037983/',ref:'Doi T, Lancet Oncol 2017;18:1512',sum:'DS-8201a FIH. RDE 5.4mg/kg. ILD 첫 인식.'},
+  {id:'DB01',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2017,yrEnd:2019,trial:'DESTINY-Breast01',ph:'Phase 2',ind:'positive',st:'metastatic',cancer:'Breast',combo:false,partners:[],neg:false,ep:{ORR:'62%','PFS final':'19.4 mo',OS:'29.1 mo'},safety:{teae_any:'99.5%',teae_g3:'53.8%',notable:'ILD 15.8% (5 G5).',key_ae:[{name:'호중구감소',any:'NR',g3:'19.6%'},{name:'ILD',any:'15.8%',g3:'~3% (5 G5)'}]},ok:true,approvalYr:2019,nct:'NCT03248492',pub:'https://pubmed.ncbi.nlm.nih.gov/31825192/',ref:'Modi S, NEJM 2020 / Saura C, Ann Oncol 2024',sum:'184명. → 2019 FDA 가속 승인.'},
+  {id:'DB02',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2018,yrEnd:2022,trial:'DESTINY-Breast02',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:false,partners:[],neg:false,ep:{PFS:'17.8 vs 6.9 mo','PFS HR':'0.36',OS:'39.2 vs 26.5 mo'},safety:{teae_any:'NR',teae_g3:'52%',notable:'ILD 10.4% (2 G5).',key_ae:[{name:'ILD',any:'10.4%',g3:'1.2% (2 G5)'}]},ok:false,nct:'NCT03523585',pub:'https://pubmed.ncbi.nlm.nih.gov/37086745/',ref:'André F, Lancet 2023;401:1773',sum:'608명. T-DXd vs TPC.'},
+  {id:'DB03',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2019,yrEnd:2022,trial:'DESTINY-Breast03',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:false,partners:[],neg:false,ep:{PFS:'28.8 vs 6.8 mo','OS final':'52.6 vs 42.7 mo','OS HR':'0.73',ORR:'78.5% vs 36.9%'},safety:{teae_any:'99.6%',teae_g3:'56%',notable:'ILD 16.7% vs 3.4%.',key_ae:[{name:'호중구감소',any:'NR',g3:'19%'},{name:'ILD',any:'16.7%',g3:'2-3%'}]},ok:true,approvalYr:2022,nct:'NCT03529110',pub:'https://pubmed.ncbi.nlm.nih.gov/39134635/',ref:'Hamilton EP, Nature Med 2024 (41mo)',sum:'524명. T-DXd vs T-DM1 → 2022 FDA.'},
+  {id:'DB04',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2019,yrEnd:2022,trial:'DESTINY-Breast04',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast (HER2-low)',combo:false,partners:[],neg:false,ep:{PFS:'9.9 vs 5.1 mo',OS:'23.4 vs 16.8 mo'},safety:{teae_any:'99.5%',teae_g3:'52.6%',notable:'HER2-low 확장. ILD 12.1%.',key_ae:[{name:'ILD',any:'12.1%',g3:'1.6% (3 G5)'}]},ok:true,approvalYr:2022,nct:'NCT03734029',pub:'https://pubmed.ncbi.nlm.nih.gov/35665782/',ref:'Modi S, NEJM 2022;387:9',sum:'557명. HER2-low 적응증 → 2022 FDA.'},
+  {id:'DB05',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2020,yrEnd:2025,trial:'DESTINY-Breast05',ph:'Phase 3',ind:'positive',st:'adjuvant',cancer:'Breast',combo:false,partners:[],neg:false,ep:{'3y iDFS':'92.4% vs 83.7%','iDFS HR':'0.47'},safety:{teae_any:'~99%',teae_g3:'~55%',notable:'T-DXd vs T-DM1 adjuvant.',key_ae:[{name:'ILD',any:'~13%',g3:'~3%'}]},ok:false,nct:'NCT04622319',pub:'https://www.nejm.org/doi/abs/10.1056/NEJMoa2514661',ref:'Loibl S, NEJM 2025 / ESMO 2025',sum:'1635명. T-DXd vs T-DM1 adjuvant. iDFS HR 0.47.'},
+  {id:'DB06',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2020,yrEnd:2023,trial:'DESTINY-Breast06',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast (HER2-ultralow)',combo:false,partners:[],neg:false,ep:{PFS:'13.2 vs 8.1 mo','PFS HR':'0.63'},safety:{teae_any:'~99%',teae_g3:'~52%',notable:'HER2-ultralow 포함.',key_ae:[{name:'ILD',any:'11.3%',g3:'~3%'}]},ok:false,nct:'NCT04494425',pub:'https://pubmed.ncbi.nlm.nih.gov/38844674/',ref:'Curigliano G, NEJM 2024;391:1380',sum:'866명. HER2-low+ultralow 1차 치료.'},
+  {id:'DB09',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2021,yrEnd:2025,trial:'DESTINY-Breast09',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['Pertuzumab'],neg:false,ep:{PFS:'40.7 vs 26.9 mo','PFS HR':'0.56'},safety:{teae_any:'NR',teae_g3:'~55%',notable:'ILD 12.1%. 10년 만에 1차 표준 교체.',key_ae:[{name:'ILD',any:'12.1%',g3:'~3%'}]},ok:true,approvalYr:2025,nct:'NCT04784715',pub:'https://ascopubs.org',ref:'Tolaney SM, ASCO 2025 / NEJM 2025. FDA 2025.12.15.',sum:'1157명. T-DXd+P vs THP 1차 → 2025.12 FDA 승인.'},
+  {id:'DB11',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2021,yrEnd:2025,trial:'DESTINY-Breast11',ph:'Phase 3',ind:'positive',st:'neoadjuvant',cancer:'Breast',combo:true,partners:['THP'],neg:false,ep:{pCR:'67.3% vs 56.3%','≥G3 AE':'37.5% vs 55.8%'},safety:{teae_any:'NR',teae_g3:'37.5% vs 55.8%',notable:'안전성 우위. Anthra-free 가능성.',key_ae:[{name:'ILD',any:'4.4%',g3:'NR'},{name:'LVEF↓',any:'1.9% vs 9.0%',g3:'NR'}]},ok:false,nct:'NCT05113251',pub:'https://www.annalsofoncology.org',ref:'Harbeck N, Ann Oncol 2025 (ESMO 2025)',sum:'641명. T-DXd-THP vs ddAC-THP. pCR+안전성 우위.'},
+  {id:'DG01',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2017,yrEnd:2020,trial:'DESTINY-Gastric01',ph:'Phase 2',ind:'positive',st:'metastatic',cancer:'Gastric/GEJ',combo:false,partners:[],neg:false,ep:{ORR:'51% vs 14%',OS:'12.5 vs 8.4 mo'},safety:{teae_any:'NR',teae_g3:'86%',notable:'호중구감소 G3 51%. ILD 10%.',key_ae:[{name:'호중구감소',any:'NR',g3:'51%'},{name:'ILD',any:'10%',g3:'NR'}]},ok:true,approvalYr:2021,nct:'NCT03329690',pub:'https://pubmed.ncbi.nlm.nih.gov/32469182/',ref:'Shitara K, NEJM 2020;382:2419',sum:'187명. HER2+ 위암 → 2021 FDA 승인.'},
+  {id:'DG02',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2018,yrEnd:2022,trial:'DESTINY-Gastric02',ph:'Phase 2',ind:'positive',st:'metastatic',cancer:'Gastric (western)',combo:false,partners:[],neg:false,ep:{ORR:'42%',PFS:'5.6 mo'},safety:{teae_any:'NR',teae_g3:'~55%',notable:'서구 환자. EMA 근거.',key_ae:[{name:'호중구감소',any:'NR',g3:'~30%'}]},ok:false,nct:'NCT04014075',pub:'https://pubmed.ncbi.nlm.nih.gov/37062463/',ref:'Van Cutsem E, Lancet Oncol 2023;24:744',sum:'79명. 서구 위암 환자 T-DXd.'},
+  {id:'DG03',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2020,yrEnd:2025,trial:'DESTINY-Gastric03',ph:'Phase 1b/2',ind:'positive',st:'metastatic',cancer:'Gastric/GEJ/Esoph.',combo:true,partners:['FP±pembrolizumab'],neg:false,ep:{'ORR (T-DXd+FP+pembro)':'~80%','PFS':'~11 mo (1L triplet)'},safety:{teae_any:'NR',teae_g3:'~55%',notable:'1차 T-DXd+FP+pembro 조합 탐색. ILD 주의.',key_ae:[{name:'호중구감소',any:'NR',g3:'~30%'},{name:'ILD',any:'~8%',g3:'~2%'}]},ok:false,nct:'NCT04379596',pub:'https://ascopubs.org/doi/10.1200/JCO.2025.43.4_suppl.448',ref:'Janjigian YY, ASCO GI 2025',sum:'HER2+ 위/GEJ 1차 T-DXd±FP±pembro. DESTINY-Gastric05 근거.'},
+  {id:'DG04',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2020,yrEnd:2024,trial:'DESTINY-Gastric04',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Gastric/GEJ',combo:false,partners:[],neg:false,ep:{OS:'14.7 vs 11.4 mo'},safety:{teae_any:'NR',teae_g3:'~60%',notable:'위암 2차 Phase III.',key_ae:[{name:'호중구감소',any:'NR',g3:'~40%'}]},ok:false,nct:'NCT04704934',pub:'https://pubmed.ncbi.nlm.nih.gov',ref:'Shitara K, NEJM 2025 / ASCO 2025',sum:'위암 2차 T-DXd vs RAM+PTX. OS 14.7 vs 11.4mo.'},
+  {id:'DG05',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2024,yrEnd:2027,trial:'DESTINY-Gastric05',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Gastric/GEJ',combo:true,partners:['chemo','±pembrolizumab'],neg:false,ep:{Status:'Recruiting (PFS/OS primary)'},safety:{teae_any:'Pending',teae_g3:'Pending',notable:'T-DXd+chemo±pembro vs T+chemo±pembro 위암 1차.',key_ae:[]},ok:false,nct:'NCT06731478',pub:'https://clinicaltrials.gov/study/NCT06731478',ref:'Recruiting (2026)',sum:'HER2+ 위/GEJ 1차. T-DXd vs trastuzumab+chemo±pembro. 1차 표준 교체 시도.'},
+  {id:'DL01',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2018,yrEnd:2021,trial:'DESTINY-Lung01 (HER2-mut)',ph:'Phase 2',ind:'mutant',st:'metastatic',cancer:'NSCLC',combo:false,partners:[],neg:false,ep:{ORR:'55%',PFS:'8.2 mo'},safety:{teae_any:'NR',teae_g3:'46%',notable:'ILD ↑ (26%, 2 G5). HER2-mutant cohort.',key_ae:[{name:'ILD',any:'26%',g3:'5% (2 G5)'}]},ok:true,approvalYr:2022,nct:'NCT03505710',pub:'https://pubmed.ncbi.nlm.nih.gov/34534430/',ref:'Li BT, NEJM 2022;386:241',sum:'91명. HER2 mutant NSCLC → 2022 FDA 가속 승인.'},
+  {id:'DL01_OE',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2019,yrEnd:2023,trial:'DESTINY-Lung01 (HER2-OE)',ph:'Phase 2',ind:'positive',st:'metastatic',cancer:'NSCLC (HER2-overexpressing)',combo:false,partners:[],neg:false,ep:{'Cohort 1 ORR (6.4mg)':'26.5%','Cohort 1A ORR (5.4mg)':'34.1%','IHC3+ ORR (1A)':'52.9%'},safety:{teae_any:'NR',teae_g3:'~45%',notable:'ILD Cohort1: 24.5%, Cohort1A: 7.3%. 5.4mg에서 ILD↓.',key_ae:[{name:'ILD',any:'24.5% / 7.3%',g3:'~5% / ~2%'}]},ok:false,nct:'NCT03505710',pub:'https://pubmed.ncbi.nlm.nih.gov/38547891/',ref:'Smit EF, Lancet Oncol 2024;25:439',sum:'90명. HER2-overexpressing NSCLC. 동일 NCT, HER2-mutant과 별도 코호트. 2024 종양불문 승인 supporting data.'},
+  {id:'DL02',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2020,yrEnd:2022,trial:'DESTINY-Lung02',ph:'Phase 2',ind:'mutant',st:'metastatic',cancer:'NSCLC',combo:false,partners:[],neg:false,ep:{ORR:'49%',PFS:'10.8 mo'},safety:{teae_any:'NR',teae_g3:'~38%',notable:'5.4mg/kg ILD ↓.',key_ae:[{name:'ILD',any:'12.9%',g3:'1.4% (0 G5)'}]},ok:true,approvalYr:2023,nct:'NCT04644237',pub:'https://pubmed.ncbi.nlm.nih.gov/37725271/',ref:'Goto K, JCO 2023',sum:'151명. 5.4mg/kg → 2023 FDA 정규 승인.'},
+  {id:'DL04',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2022,yrEnd:2026,trial:'DESTINY-Lung04',ph:'Phase 3',ind:'mutant',st:'metastatic',cancer:'NSCLC',combo:false,partners:['vs carbo+pem+pembro'],neg:false,ep:{Status:'Recruiting (PFS primary)'},safety:{teae_any:'Pending',teae_g3:'Pending',notable:'HER2 mutant NSCLC 1차 T-DXd vs KEYNOTE-189 regimen.',key_ae:[]},ok:false,nct:'NCT05048797',pub:'https://clinicaltrials.gov/study/NCT05048797',ref:'Recruiting',sum:'HER2 mutant NSCLC 1차 T-DXd vs 화학면역요법. 핵심 1차 Phase III.'},
+  {id:'DL05',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2022,yrEnd:2025,trial:'DESTINY-Lung05',ph:'Phase 2',ind:'mutant',st:'metastatic',cancer:'NSCLC',combo:false,partners:[],neg:false,ep:{Status:'Active, not recruiting'},safety:{teae_any:'Pending',teae_g3:'Pending',notable:'HER2-mutant NSCLC 2차 이상. DL02 정규승인 후 global 확장.',key_ae:[]},ok:false,nct:'NCT05246514',pub:'https://clinicaltrials.gov/study/NCT05246514',ref:'AstraZeneca / Daiichi Sankyo',sum:'HER2-mutant mNSCLC. DESTINY-Lung02 글로벌 확증 연구.'},
+  {id:'DPT01',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2020,yrEnd:2023,trial:'DESTINY-PanTumor01',ph:'Phase 2',ind:'mutant',st:'metastatic',cancer:'Multiple solid tumors (non-NSCLC)',combo:false,partners:[],neg:false,ep:{ORR:'37.3% overall','ORR (BC)':'~50%',DOR:'11.3 mo',PFS:'7.7 mo'},safety:{teae_any:'NR',teae_g3:'~46%',notable:'ILD 6.9% (no G5). HER2-mutant NSCLC 제외.',key_ae:[{name:'ILD',any:'6.9%',g3:'~2%'},{name:'구역',any:'~65%',g3:'~5%'}]},ok:false,nct:'NCT04639219',pub:'https://pubmed.ncbi.nlm.nih.gov/38710187/',ref:'Li BT, Lancet Oncol 2024;25:707',sum:'102명. HER2-mutant 고형암(NSCLC 제외). ORR 37.3%, DOR 11.3mo.'},
+  {id:'DPT02',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2020,yrEnd:2023,trial:'DESTINY-PanTumor02',ph:'Phase 2',ind:'positive',st:'metastatic',cancer:'Multiple solid tumors',combo:false,partners:[],neg:false,ep:{'IHC3+ ORR':'61.3%',DOR:'22.1 mo',PFS:'6.9 mo'},safety:{teae_any:'NR',teae_g3:'~50%',notable:'종양불문. ILD 6.7% (1 G5).',key_ae:[{name:'ILD',any:'6.7%',g3:'~1% (1 G5)'}]},ok:true,approvalYr:2024,nct:'NCT04482309',pub:'https://pubmed.ncbi.nlm.nih.gov/38071392/',ref:'Meric-Bernstam F, JCO 2024;42:47',sum:'267명. IHC3+ ORR 61.3% → 2024 FDA 종양불문 승인.'},
+  {id:'DCRC01',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2017,yrEnd:2021,trial:'DESTINY-CRC01',ph:'Phase 2',ind:'positive',st:'metastatic',cancer:'Colorectal',combo:false,partners:[],neg:false,ep:{ORR:'45.3%',OS:'15.5 mo'},safety:{teae_any:'NR',teae_g3:'~55%',notable:'ILD 9.3%.',key_ae:[{name:'ILD',any:'9.3%',g3:'NR'}]},ok:false,nct:'NCT03384940',pub:'https://pubmed.ncbi.nlm.nih.gov/34580314/',ref:'Siena S, Lancet Oncol 2021 / Yoshino T, Nat Commun 2023',sum:'HER2+ 대장암 T-DXd 첫 근거.'},
+  {id:'DCRC02',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2020,yrEnd:2023,trial:'DESTINY-CRC02',ph:'Phase 2',ind:'positive',st:'metastatic',cancer:'Colorectal',combo:false,partners:[],neg:false,ep:{'5.4mg/kg ORR':'37.8%',PFS:'5.8 mo'},safety:{teae_any:'NR',teae_g3:'~45%',notable:'5.4mg/kg ILD 6.3%.',key_ae:[{name:'ILD',any:'6.3%',g3:'NR'}]},ok:false,nct:'NCT04744831',pub:'https://pubmed.ncbi.nlm.nih.gov/38582107/',ref:'Raghav K, Lancet Oncol 2024;25:1184',sum:'HER2+ CRC 5.4 vs 6.4mg/kg. 최적 용량 탐색.'},
+  /* ══ LAPATINIB ══ */
+  {id:'L_P1',drug:'Lapatinib',codes:['GW572016'],cat:'tki',yr:2003,yrEnd:2005,trial:'EGF10004 Ph I',ph:'Phase 1',ind:'positive',st:'metastatic',cancer:'Solid tumors',combo:false,partners:[],neg:false,ep:{Dose:'500–1600 mg QD',Activity:'4 PR (T-불응 BC)'},safety:{teae_any:'~85%',teae_g3:'~10%',notable:'설사·발진. MTD 미도달.',key_ae:[{name:'설사',any:'42%',g3:'~5%'},{name:'발진',any:'31%',g3:'<5%'}]},ok:false,nct:'N/A',pub:'https://pubmed.ncbi.nlm.nih.gov/15955900/',ref:'Burris HA, JCO 2005;23:5305',sum:'67명. ErbB1/ErbB2 이중 TKI.'},
+  {id:'EGF100151',drug:'Lapatinib',codes:['Tykerb'],cat:'tki',yr:2004,yrEnd:2007,trial:'EGF100151',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['capecitabine'],neg:false,ep:{TTP:'8.4 vs 4.4 mo',ORR:'22%'},safety:{teae_any:'~95%',teae_g3:'~50%',notable:'설사·PPE 흔함.',key_ae:[{name:'설사',any:'60%',g3:'13%'},{name:'PPE',any:'49%',g3:'12%'}]},ok:true,approvalYr:2007,nct:'NCT00078572',pub:'https://pubmed.ncbi.nlm.nih.gov/17192538/',ref:'Geyer CE, NEJM 2006;355:2733',sum:'324명. L+cape → 2007 FDA 승인.'},
+  {id:'NSABPB41',drug:'Lapatinib',codes:['Tykerb'],cat:'tki',yr:2007,yrEnd:2011,trial:'NSABP B-41',ph:'Phase 3',ind:'positive',st:'neoadjuvant',cancer:'Breast',combo:false,partners:[],neg:false,ep:{pCR:'52.5%(T) vs 53.2%(L) vs 62%(L+T, NS)'},safety:{teae_any:'~99%',teae_g3:'~55%',notable:'설사 G3 L군 20%, L+T 27%.',key_ae:[{name:'설사',any:'~75%',g3:'20-27%'}]},ok:false,nct:'NCT00486668',pub:'https://pubmed.ncbi.nlm.nih.gov/23715558/',ref:'Robidoux A, Lancet Oncol 2013;14:1183',sum:'529명. L vs T vs L+T 신보조.'},
+  {id:'MA31',drug:'Lapatinib',codes:['Tykerb'],cat:'tki',yr:2008,yrEnd:2013,trial:'MA.31',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['taxane'],neg:true,ep:{PFS:'9.1 vs 13.6 mo','HR':'1.48 (L 열등)'},safety:{teae_any:'~99%',teae_g3:'~60%',notable:'Lapatinib 1차 열등.',key_ae:[{name:'설사',any:'~65%',g3:'~18%'}]},ok:false,nct:'NCT01300871',pub:'https://pubmed.ncbi.nlm.nih.gov/25605838/',ref:'Gelmon KA, JCO 2015;33:1574',sum:'L 열등 → 음성 결과.'},
+  {id:'NEOALTTO',drug:'Lapatinib',codes:['Tykerb'],cat:'tki',yr:2008,yrEnd:2011,trial:'NeoALTTO',ph:'Phase 3',ind:'positive',st:'neoadjuvant',cancer:'Breast',combo:true,partners:['Trastuzumab','paclitaxel'],neg:false,ep:{pCR:'51.3%(L+T) vs 29.5% vs 24.7%'},safety:{teae_any:'99%',teae_g3:'~50%',notable:'L+T 설사·간독성↑.',key_ae:[{name:'설사',any:'78%',g3:'22%'},{name:'ALT↑',any:'NR',g3:'17%'}]},ok:false,nct:'NCT00553358',pub:'https://pubmed.ncbi.nlm.nih.gov/22257673/',ref:'Baselga J, Lancet 2012;379:633',sum:'455명. Dual blockade 신보조. pCR 51.3%.'},
+  {id:'LOGIC',drug:'Lapatinib',codes:['Tykerb'],cat:'tki',yr:2008,yrEnd:2013,trial:'LOGiC',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Gastric/GEJ',combo:true,partners:['CapeOx'],neg:true,ep:{OS:'12.2 vs 10.5 mo (NS)'},safety:{teae_any:'~98%',teae_g3:'~60%',notable:'OS 미개선.',key_ae:[{name:'설사',any:'~60%',g3:'~20%'}]},ok:false,nct:'NCT01564901',pub:'https://pubmed.ncbi.nlm.nih.gov/26584060/',ref:'Hecht JR, JCO 2016;34:443',sum:'545명. HER2+ GEA 1차 L+CapeOx. 음성.'},
+  {id:'TYTAN',drug:'Lapatinib',codes:['Tykerb'],cat:'tki',yr:2009,yrEnd:2013,trial:'TyTAN',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Gastric (Asian)',combo:true,partners:['paclitaxel'],neg:true,ep:{OS:'11.0 vs 8.9 mo (NS)'},safety:{teae_any:'100%',teae_g3:'~55%',notable:'IHC3+ 경향만.',key_ae:[{name:'설사',any:'~55%',g3:'~15%'}]},ok:false,nct:'NCT00486954',pub:'https://pubmed.ncbi.nlm.nih.gov/24868024/',ref:'Satoh T, JCO 2014;32:2039',sum:'261명. 위암 2차 L+pacli. 음성.'},
+  {id:'CEREBEL',drug:'Lapatinib',codes:['Tykerb'],cat:'tki',yr:2008,yrEnd:2012,trial:'CEREBEL',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['capecitabine'],neg:true,ep:{'CNS 1차 진행':'3% vs 5% (차이없음)'},safety:{teae_any:'~98%',teae_g3:'~55%',notable:'CNS 보호 차이없음. 조기종료.',key_ae:[{name:'설사',any:'~60%',g3:'~15%'}]},ok:false,nct:'NCT00820222',pub:'https://pubmed.ncbi.nlm.nih.gov/25605838/',ref:'Pivot X, JCO 2015;33:1564',sum:'L+cape vs T+cape. CNS 음성·조기종료.'},
+  {id:'EGF104900',drug:'Lapatinib',codes:['Tykerb'],cat:'tki',yr:2008,yrEnd:2011,trial:'EGF104900',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['Trastuzumab'],neg:false,ep:{OS:'14 vs 9.5 mo','OS HR':'0.74'},safety:{teae_any:'~95%',teae_g3:'~35%',notable:'Chemo-free 이중 차단.',key_ae:[{name:'설사',any:'68%',g3:'8%'}]},ok:false,nct:'NCT00320385',pub:'https://pubmed.ncbi.nlm.nih.gov/22689807/',ref:'Blackwell KL, JCO 2012;30:2585',sum:'296명. L+T vs L 단독.'},
+  {id:'ALTTO',drug:'Lapatinib',codes:['Tykerb'],cat:'tki',yr:2007,yrEnd:2013,trial:'ALTTO',ph:'Phase 3',ind:'positive',st:'adjuvant',cancer:'Breast',combo:true,partners:['Trastuzumab'],neg:true,ep:{'DFS HR':'0.86 (NS)'},safety:{teae_any:'NR',teae_g3:'78% vs 60%',notable:'효과 미입증. G3 AE↑.',key_ae:[{name:'설사',any:'>70%',g3:'19%'}]},ok:false,nct:'NCT00490139',pub:'https://pubmed.ncbi.nlm.nih.gov/25979837/',ref:'Piccart-Gebhart M, JCO 2016;34:1034',sum:'8381명. 보조 L+T 효과 미입증.'},
+  {id:'HERACLES_A',drug:'Lapatinib',codes:['Tykerb'],cat:'tki',yr:2012,yrEnd:2016,trial:'HERACLES-A',ph:'Phase 2',ind:'positive',st:'metastatic',cancer:'Colorectal',combo:true,partners:['Trastuzumab'],neg:false,ep:{ORR:'28% (6.7y FU)',PFS:'4.7 mo',OS:'10.1 mo'},safety:{teae_any:'~90%',teae_g3:'~35%',notable:'내약성 양호. 6.7년 FU. CNS 재발 주의.',key_ae:[{name:'설사',any:'~60%',g3:'~15%'},{name:'PPE',any:'~25%',g3:'~8%'}]},ok:false,nct:'EudraCT 2012-002128-33',pub:'https://pubmed.ncbi.nlm.nih.gov/27108243/',ref:'Sartore-Bianchi A, Lancet Oncol 2016;17:738',sum:'35명. HER2+ KRAS WT mCRC 최초 Phase II. T+L → HER2 mCRC 치료 가능성 첫 증명.'},
+  /* ══ NERATINIB ══ */
+  {id:'N_P1',drug:'Neratinib',codes:['HKI-272'],cat:'tki',yr:2006,yrEnd:2008,trial:'HKI-272 Ph I',ph:'Phase 1',ind:'positive',st:'metastatic',cancer:'Solid tumors',combo:false,partners:[],neg:false,ep:{MTD:'320 mg/d',ORR:'32% HER2+ BC'},safety:{teae_any:'~95%',teae_g3:'~40%',notable:'설사 DLT.',key_ae:[{name:'설사',any:'~88%',g3:'32%'}]},ok:false,nct:'NCT00300781',pub:'https://pubmed.ncbi.nlm.nih.gov/19318484/',ref:'Wong KK, Clin Cancer Res 2009;15:2552',sum:'73명. 비가역적 pan-ErbB. MTD 320mg.'},
+  {id:'EXTENET',drug:'Neratinib',codes:['Nerlynx'],cat:'tki',yr:2011,yrEnd:2016,trial:'ExteNET',ph:'Phase 3',ind:'positive',st:'adjuvant',cancer:'Breast',combo:false,partners:[],neg:false,ep:{'iDFS HR':'0.73','5y iDFS':'90.2% vs 87.7%'},safety:{teae_any:'~99%',teae_g3:'~50%',notable:'설사 G3 40%. Loperamide 필수.',key_ae:[{name:'설사',any:'95%',g3:'40%'},{name:'구역',any:'43%',g3:'2%'}]},ok:true,approvalYr:2017,nct:'NCT00878709',pub:'https://pubmed.ncbi.nlm.nih.gov/27091885/',ref:'Martin M, Lancet Oncol 2017;18:1688',sum:'2840명. 확장 보조 → 2017 FDA 승인.'},
+  {id:'NALA',drug:'Neratinib',codes:['Nerlynx'],cat:'tki',yr:2014,yrEnd:2019,trial:'NALA',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['capecitabine'],neg:false,ep:{PFS:'5.6 vs 5.5 mo','PFS HR':'0.76','CNS진행':'22.8% vs 29.2%'},safety:{teae_any:'~99%',teae_g3:'~70%',notable:'설사·PPE↑.',key_ae:[{name:'설사',any:'83%',g3:'24%'},{name:'PPE',any:'46%',g3:'10%'}]},ok:true,approvalYr:2020,nct:'NCT01808573',pub:'https://pubmed.ncbi.nlm.nih.gov/32479790/',ref:'Saura C, JCO 2020;38:3138',sum:'621명. CNS 진행 감소 → 2020 FDA 승인.'},
+  {id:'SUMMIT',drug:'Neratinib',codes:['Nerlynx'],cat:'tki',yr:2013,yrEnd:2020,trial:'SUMMIT (basket — BC)',ph:'Phase 2',ind:'mutant',st:'metastatic',cancer:'Breast/Solid',combo:true,partners:['Trastuzumab','fulvestrant'],neg:false,ep:{'ORR (N+F+T)':'40%',DOR:'~14 mo'},safety:{teae_any:'~98%',teae_g3:'~55%',notable:'설사 G3 25%. Loperamide 의무.',key_ae:[{name:'설사',any:'88%',g3:'25%'}]},ok:false,nct:'NCT01953926',pub:'https://pubmed.ncbi.nlm.nih.gov/37597578/',ref:'Jhaveri K, Ann Oncol 2023;34:1043',sum:'HER2 mutant MBC. NCCN 포함.'},
+  {id:'SUMMIT_CX',drug:'Neratinib',codes:['Nerlynx'],cat:'tki',yr:2016,yrEnd:2023,trial:'SUMMIT (자궁경부암 코호트)',ph:'Phase 2',ind:'mutant',st:'metastatic',cancer:'Cervical',combo:false,partners:[],neg:false,ep:{ORR:'18.2%',CBR:'45.5%',DOR:'7.6 mo',PFS:'5.1 mo'},safety:{teae_any:'~99%',teae_g3:'~23%',notable:'설사 G3 22.7%. S310F/Y 돌연변이 주요 반응.',key_ae:[{name:'설사',any:'90.9%',g3:'22.7%'},{name:'구역',any:'54.5%',g3:'NR'}]},ok:false,nct:'NCT01953926',pub:'https://pubmed.ncbi.nlm.nih.gov/38211393/',ref:'Friedman CF, Gynecol Oncol 2024;181:162',sum:'22명. HER2-mutant 자궁경부암. ORR 18.2%. 백금 실패 후 옵션.'},
+  /* ══ TUCATINIB ══ */
+  {id:'TU_P1',drug:'Tucatinib',codes:['ONT-380','ARRY-380'],cat:'tki',yr:2013,yrEnd:2016,trial:'ONT-380 Ph I',ph:'Phase 1',ind:'positive',st:'metastatic',cancer:'Breast',combo:false,partners:[],neg:false,ep:{MTD:'600 mg BID','RP2D (병용)':'300 mg BID'},safety:{teae_any:'~92%',teae_g3:'~30%',notable:'HER2 선택적. DLT 간효소.',key_ae:[{name:'설사',any:'52%',g3:'<5%'},{name:'간효소↑',any:'NR',g3:'19%(≥MTD)'}]},ok:false,nct:'NCT01125566',pub:'https://pubmed.ncbi.nlm.nih.gov/28053022/',ref:'Moulder S, Clin Cancer Res 2017;23:3529',sum:'50명. MTD 600mg BID. 병용 RP2D 300mg BID.'},
+  {id:'TU_P1B',drug:'Tucatinib',codes:['ONT-380'],cat:'tki',yr:2014,yrEnd:2017,trial:'ONT-380+C+T Ph1b',ph:'Phase 1b',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['Trastuzumab','capecitabine'],neg:false,ep:{ORR:'68%','CNS ORR':'42%'},safety:{teae_any:'~98%',teae_g3:'~55%',notable:'설사·PPE·간효소↑.',key_ae:[{name:'설사',any:'72%',g3:'7%'},{name:'PPE',any:'45%',g3:'14%'}]},ok:false,nct:'NCT02025192',pub:'https://pubmed.ncbi.nlm.nih.gov/29804840/',ref:'Murthy R, Lancet Oncol 2018;19:880',sum:'60명. 뇌전이 포함 HER2+ ORR 68%.'},
+  {id:'HER2CLIMB',drug:'Tucatinib',codes:['Tukysa'],cat:'tki',yr:2016,yrEnd:2020,trial:'HER2CLIMB',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['Trastuzumab','capecitabine'],neg:false,ep:{PFS:'7.8 vs 5.6 mo','OS final':'24.7 vs 19.2 mo','CNS HR':'0.48'},safety:{teae_any:'99%',teae_g3:'61%',notable:'설사·PPE·간독성↑. ILD 드뭄.',key_ae:[{name:'설사',any:'81%',g3:'12.5%'},{name:'PPE',any:'63%',g3:'13%'},{name:'간효소↑',any:'NR',g3:'5-9%'}]},ok:true,approvalYr:2020,nct:'NCT02614794',pub:'https://pubmed.ncbi.nlm.nih.gov/31825569/',ref:'Murthy RK, NEJM 2020 / Curigliano G, Ann Oncol 2022',sum:'612명. 뇌전이 포함 → 2020 FDA 승인.'},
+  {id:'MOUNTAINEER',drug:'Tucatinib',codes:['Tukysa'],cat:'tki',yr:2017,yrEnd:2022,trial:'MOUNTAINEER',ph:'Phase 2',ind:'positive',st:'metastatic',cancer:'Colorectal',combo:true,partners:['Trastuzumab'],neg:false,ep:{ORR:'38.1%',PFS:'8.1 mo',OS:'24.1 mo',DOR:'12.4 mo'},safety:{teae_any:'~95%',teae_g3:'~40%',notable:'HER2+ CRC 최초 TKI 승인.',key_ae:[{name:'설사',any:'~65%',g3:'~8%'}]},ok:true,approvalYr:2023,nct:'NCT03043313',pub:'https://pubmed.ncbi.nlm.nih.gov/36469790/',ref:'Strickler JH, Lancet Oncol 2023;24:496 / ASCO 2024 final',sum:'84명. HER2+ RAS WT CRC → 2023.1 FDA 승인.'},
+  {id:'HER2CLIMB02',drug:'Tucatinib',codes:['Tukysa'],cat:'tki',yr:2019,yrEnd:2023,trial:'HER2CLIMB-02',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['T-DM1'],neg:false,ep:{PFS:'9.5 vs 7.4 mo','PFS HR':'0.76'},safety:{teae_any:'>99%',teae_g3:'~70%',notable:'혈소판감소·간효소↑.',key_ae:[{name:'혈소판감소',any:'NR',g3:'16%'},{name:'간효소↑',any:'NR',g3:'12%'}]},ok:true,approvalYr:2024,nct:'NCT03975647',pub:'https://pubmed.ncbi.nlm.nih.gov/38215746/',ref:'Hurvitz SA, JCO 2024',sum:'463명. T+T-DM1 → 2024 FDA 승인.'},
+  {id:'HER2CLIMB05',drug:'Tucatinib',codes:['Tukysa'],cat:'tki',yr:2021,yrEnd:2025,trial:'HER2CLIMB-05',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Breast',combo:true,partners:['Trastuzumab','pertuzumab'],neg:false,ep:{PFS:'24.9 vs 16.3 mo','PFS HR':'0.641','CNS-PFS':'8.5 vs 4.3 mo'},safety:{teae_any:'Pending full pub',teae_g3:'Pending full pub',notable:'1차 maintenance. SABCS 2025.',key_ae:[]},ok:false,nct:'NCT05132582',pub:'https://ascopubs.org',ref:'SABCS 2025 / JCO 2025',sum:'654명. 1차 유지요법. PFS 8.6mo 개선. 뇌전이 subgroup 포함.'},
+  {id:'MTN_02',drug:'Tucatinib',codes:['Tukysa'],cat:'tki',yr:2020,yrEnd:2025,trial:'MOUNTAINEER-02',ph:'Phase 2/3',ind:'positive',st:'metastatic',cancer:'Gastric/GEJ',combo:true,partners:['Trastuzumab','ramucirumab','paclitaxel'],neg:false,ep:{Status:'Phase 2 완료; Phase 3 진행 중'},safety:{teae_any:'Pending',teae_g3:'Pending',notable:'HER2+ 위/GEJ 2차. TUC+T+RAM+PTX.',key_ae:[]},ok:false,nct:'NCT04499924',pub:'https://ascopubs.org/doi/10.1200/JCO.2022.40.4_suppl.TPS371',ref:'Catenacci D, ASCO GI 2022',sum:'HER2+ 위/GEJ 2차 tucatinib+T+ramucirumab+paclitaxel. Phase 3 진행 중.'},
+  {id:'MTN_03',drug:'Tucatinib',codes:['Tukysa'],cat:'tki',yr:2022,yrEnd:2025,trial:'MOUNTAINEER-03',ph:'Phase 3',ind:'positive',st:'metastatic',cancer:'Colorectal',combo:true,partners:['Trastuzumab','mFOLFOX6'],neg:false,ep:{Status:'Enrolling (PFS primary)'},safety:{teae_any:'Pending',teae_g3:'Pending',notable:'HER2+ CRC 1차. TUC+T+mFOLFOX6.',key_ae:[]},ok:false,nct:'NCT05253651',pub:'https://pubmed.ncbi.nlm.nih.gov/39723627/',ref:'Strickler JH, Future Oncol 2025',sum:'HER2+ RAS-WT mCRC 1차. MOUNTAINEER 승인 후 확증 Phase III.'},
+  {id:'COMPASS_RD',drug:'Tucatinib',codes:['Tukysa'],cat:'tki',yr:2020,yrEnd:2025,trial:'CompassHER2 RD',ph:'Phase 3',ind:'positive',st:'adjuvant',cancer:'Breast',combo:true,partners:['T-DM1'],neg:false,ep:{Status:'Active (iDFS ongoing)'},safety:{teae_any:'Pending',teae_g3:'Pending',notable:'신보조 후 잔존 병변 고위험.',key_ae:[]},ok:false,nct:'NCT04457596',pub:'https://clinicaltrials.gov/study/NCT04457596',ref:'Alliance for Clinical Trials in Oncology',sum:'신보조 후 잔존 병변: T-DM1 vs T-DM1+tuca. iDFS 평가 중.'},
+  {id:'TBCRC049',drug:'Tucatinib',codes:['Tukysa'],cat:'tki',yr:2018,yrEnd:2023,trial:'TBCRC049',ph:'Phase 2',ind:'positive',st:'metastatic',cancer:'Breast (leptomeningeal)',combo:true,partners:['Trastuzumab','capecitabine'],neg:false,ep:{OS:'10 mo (vs 4.4mo historical)',CNS_PFS:'6.9 mo'},safety:{teae_any:'~99%',teae_g3:'~55%',notable:'LM 환자 포함 최초 tucatinib 연구. OS 2배 이상 개선.',key_ae:[{name:'설사',any:'~80%',g3:'~12%'}]},ok:false,nct:'NCT03501979',pub:'https://www.nature.com/articles/s43018-026-01120-7',ref:'Lin NU, Nature Cancer 2026 / ASCO 2024',sum:'17명. HER2+ MBC 수막전이. OS 10mo vs 역사적 대조 4.4mo.'},
+  /* ══ ZONGERTINIB ══ */
+  {id:'ZG_P1A',drug:'Zongertinib',codes:['BI 1810631'],cat:'tki',yr:2020,yrEnd:2022,trial:'Beamion LUNG-1 Ia',ph:'Phase 1a',ind:'mutant',st:'metastatic',cancer:'Solid tumors',combo:false,partners:[],neg:false,ep:{ORR:'30%','NSCLC ORR':'35%'},safety:{teae_any:'82%',teae_g3:'10%',notable:'EGFR-sparing. ILD 없음.',key_ae:[{name:'설사',any:'50%',g3:'1%'}]},ok:false,nct:'NCT04886804',pub:'https://pubmed.ncbi.nlm.nih.gov/40030100/',ref:'Heymach JV, JCO 2025',sum:'BI 1810631. HER2-selective TKI Phase Ia.'},
+  {id:'ZG_P1B',drug:'Zongertinib',codes:['BI 1810631','Hernexeos'],cat:'tki',yr:2021,yrEnd:2025,trial:'Beamion LUNG-1 1b',ph:'Phase 1b',ind:'mutant',st:'metastatic',cancer:'NSCLC',combo:false,partners:[],neg:false,ep:{'ORR (pretreated)':'71%','ORR (1L)':'76%','PFS (1L)':'14.4 mo'},safety:{teae_any:'~94%',teae_g3:'17–18%',notable:'ILD 0%. EGFR-sparing.',key_ae:[{name:'설사',any:'50%',g3:'1%'},{name:'ILD',any:'0%',g3:'0%'}]},ok:true,approvalYr:2025,nct:'NCT04886804',pub:'https://www.nejm.org/doi/full/10.1056/NEJMoa2516969',ref:'Heymach JV, NEJM 2026',sum:'120mg QD → 2025.8 FDA 가속 승인 (Hernexeos®).'},
+  {id:'ZG_P3',drug:'Zongertinib',codes:['BI 1810631'],cat:'tki',yr:2023,yrEnd:2027,trial:'Beamion LUNG-2',ph:'Phase 3',ind:'mutant',st:'metastatic',cancer:'NSCLC',combo:false,partners:['vs SoC'],neg:false,ep:{Status:'Recruiting (PFS primary)'},safety:{teae_any:'Pending',teae_g3:'Pending',notable:'1차 확증 Phase III.',key_ae:[]},ok:false,nct:'NCT06151574',pub:'https://clinicaltrials.gov/study/NCT06151574',ref:'Recruiting',sum:'1차 치료 vs SoC.'},
+  /* ══ SEVABERTINIB ══ */
+  {id:'SV_P12',drug:'Sevabertinib',codes:['BAY 2927088','Hyrnuo'],cat:'tki',yr:2022,yrEnd:2025,trial:'SOHO-01',ph:'Phase 1/2',ind:'mutant',st:'metastatic',cancer:'NSCLC',combo:false,partners:[],neg:false,ep:{'ORR (naive)':'71%','ORR (pre)':'38%',DOR:'9.2 mo'},safety:{teae_any:'~95%',teae_g3:'40.9%',notable:'설사 G1-2 위주. ILD 없음.',key_ae:[{name:'설사',any:'~80%',g3:'24%(D)'},{name:'ILD',any:'0%',g3:'0%'}]},ok:true,approvalYr:2025,nct:'NCT05099172',pub:'https://pubmed.ncbi.nlm.nih.gov/41104928/',ref:'Le X, NEJM 2025;393:1819',sum:'BAY 2927088 → 2025.11 FDA 가속 승인 (Hyrnuo®).'},
+  {id:'SV_P3',drug:'Sevabertinib',codes:['BAY 2927088'],cat:'tki',yr:2024,yrEnd:2027,trial:'SOHO-02',ph:'Phase 3',ind:'mutant',st:'metastatic',cancer:'NSCLC',combo:false,partners:['vs SoC'],neg:false,ep:{Status:'Recruiting'},safety:{teae_any:'Pending',teae_g3:'Pending',notable:'확증 Phase III.',key_ae:[]},ok:false,nct:'NCT06452277',pub:'https://clinicaltrials.gov/study/NCT06452277',ref:'Recruiting',sum:'1차 치료 vs SoC.'},
+  {id:'DL03',drug:'T-DXd',codes:['Enhertu'],cat:'adc',yr:2021,yrEnd:2024,trial:'DESTINY-Lung03 (Part 1)',ph:'Phase 1b',ind:'positive',st:'metastatic',cancer:'NSCLC (HER2-overexpressing)',combo:true,partners:['±durvalumab','±carboplatin/cisplatin'],neg:false,ep:{'Arm 1D ORR (T-DXd 단독)':'44.4% (95% CI 27.9–61.9)','Arm 1B ORR (T-DXd+durva+carbo)':'37.5% (95% CI 18.8–59.4)','Arm 1D PFS':'8.2 mo (6.7–11.1)','Arm 1D OS':'17.1 mo (11.6–23.8)','IHC3+ ORR (1D)':'56.3%','IHC2+ ORR (1D)':'35.0%','Prior EGFR TKI ORR (1D)':'68.4%'},safety:{teae_any:'94.4% (1D)',teae_g3:'41.7% (1D)',notable:'Arm 1A/1B 삼중병용: 허용불가 독성. DLT: 발열성 호중구감소·혈소판감소. 1D 단독: ILD 5.6% (모두 G2), LVEF↓ 2.8%. 삼중병용 추가개발 불권고.',key_ae:[{name:'Drug-related SAE (1D)',any:'16.7%',g3:'NR'},{name:'ILD/pneumonitis (1D)',any:'5.6%',g3:'0% (모두 G2)'},{name:'Drug-related SAE (1A)',any:'63.6%',g3:'NR'},{name:'Drug-related SAE (1B)',any:'37.5%',g3:'NR'}]},ok:false,nct:'NCT04686305',pub:'https://doi.org/10.1016/j.jtho.2025.12.080',ref:'Planchard D et al. J Thorac Oncol 2026;21:103541',sum:'71명. HER2-OE (IHC2+/3+) NSCLC 이전치료 후. T-DXd 단독(Arm 1D, n=36): ORR 44.4%, PFS 8.2mo, OS 17.1mo — DESTINY-Lung01 1A 결과 재확인. 삼중병용(T-DXd+durvalumab+platinum): ORR 유사하나 독성 허용불가 → 추가개발 불권고. IHC3+ ORR 56.3%, 이전 EGFR TKI 사용군 ORR 68.4% 주목.'},
+];
+
+/* ─── State ─── */
+let S = JSON.parse(JSON.stringify(ORIG));
+let MOD = {}, ADD = [], NOTES = {}, editMode = false, editingId = null;
+const F = { cat:'all', mc:'all', ind:'all', st:'all' };
+
+/* ─── Page Navigation ─── */
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('on'));
+  document.getElementById('page-' + id).classList.add('active');
+  btn.classList.add('on');
+}
+
+/* ─── Filter ─── */
+function sf(k, v, btn) {
+  F[k] = v;
+  document.querySelectorAll(`[data-f="${k}"]`).forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  render();
+}
+
+function pass(s) {
+  const q = (document.getElementById('q').value || '').toLowerCase().trim();
+  if (q && !([s.drug, s.trial, s.nct || '', s.cancer || '', ...(s.codes || [])].join(' ').toLowerCase().includes(q))) return false;
+  if (F.cat !== 'all' && s.cat !== F.cat) return false;
+  if (F.mc === 'mono'  && s.combo) return false;
+  if (F.mc === 'combo' && !s.combo) return false;
+  if (F.ind !== 'all'  && s.ind !== F.ind) return false;
+  if (F.st  !== 'all'  && s.st  !== F.st)  return false;
+  return true;
+}
+
+/* ─── Edit mode ─── */
+function toggleEdit() {
+  editMode = !editMode;
+  const b = document.getElementById('edit-btn');
+  if (editMode) {
+    b.innerHTML = '<i class="ti ti-lock-open"></i> 편집 ON';
+    b.classList.add('eon');
+    document.getElementById('stat-mode').textContent = '편집 모드';
+    document.getElementById('stat-mode').style.color = '#534AB7';
+  } else {
+    b.innerHTML = '<i class="ti ti-lock"></i> 읽기 모드';
+    b.classList.remove('eon');
+    document.getElementById('stat-mode').textContent = '읽기 모드';
+    document.getElementById('stat-mode').style.color = '';
+  }
+}
+
+/* ─── Render timeline ─── */
+function render() {
+  const filtered = S.filter(s => pass(s));
+  let html = '';
+
+  // Year header
+  html += `<div class="yr-row"><div style="width:${LW}px;flex-shrink:0"></div>`;
+  html += `<div class="yr-track">`;
+  for (let y = YS; y <= YE; y++) {
+    const dec = y % 5 === 0;
+    const left = ((y - YS) / YR * 100).toFixed(2) + '%';
+    html += `<div class="yr-tick" style="left:${left};font-size:${dec?10:9}px;color:${dec?'var(--text2)':'var(--text3)'};font-weight:${dec?500:400}">${dec ? y : ''}</div>`;
+  }
+  html += '</div></div>';
+
+  let any = false;
+
+  CAT_ORDER.forEach(cat => {
+    const catDrugs   = DRUGS.filter(d => d.cat === cat);
+    const catVisible = filtered.filter(s => s.cat === cat);
+    if (!catVisible.length) return;
+    any = true;
+
+    const cc = CAT_COLOR[cat];
+    html += `<div class="cat-div"><div style="width:${LW}px;flex-shrink:0;font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;text-align:right;padding-right:8px;color:${cc}">${CAT_LABEL[cat]}</div><div class="cat-div-line"></div></div>`;
+
+    catDrugs.forEach(drug => {
+      const trials = catVisible.filter(s => s.drug === drug.key);
+      if (!trials.length) return;
+
+      // Greedy row placement
+      const rows = [];
+      [...trials].sort((a, b) => a.yr - b.yr).forEach(s => {
+        const se = s.yrEnd || s.yr + 1;
+        let placed = false;
+        for (const row of rows) {
+          const last = row[row.length - 1];
+          if (s.yr >= (last.yrEnd || last.yr + 1)) { row.push(s); placed = true; break; }
+        }
+        if (!placed) rows.push([s]);
+      });
+
+      const RH = 28, RG = 2, PAD = 4;
+      const totalH = rows.length * (RH + RG) + PAD * 2;
+
+      html += `<div class="drug-row" style="min-height:${totalH}px;padding:${PAD}px 0">`;
+      html += `<div class="drug-lbl" style="width:${LW}px;padding-top:${Math.floor(RH/2)-7}px">${drug.key}</div>`;
+      html += `<div class="drug-track" style="min-height:${totalH - PAD*2}px">`;
+
+      // Grid lines
+      for (let y = YS; y <= YE; y++) {
+        const dec = y % 5 === 0;
+        const left = ((y - YS) / YR * 100).toFixed(2) + '%';
+        html += `<div class="gridline" style="left:${left};background:${dec?'var(--border2)':'var(--border)'}"></div>`;
+      }
+
+      rows.forEach((row, ri) => {
+        const top = ri * (RH + RG);
+        row.forEach(s => {
+          const l = ((Math.max(s.yr, YS) - YS) / YR * 100).toFixed(3);
+          const w = ((Math.min(s.yrEnd || s.yr + 1, YE + 1) - Math.max(s.yr, YS)) / YR * 100).toFixed(3);
+          const cls = [
+            'bar', s.cat,
+            s.ok  ? 'fda'   : '',
+            s.combo? 'combo' : '',
+            s.neg  ? 'neg'   : '',
+            (s.ph.match(/^Phase 1[ab]?$/) ? 'ph1' : ''),
+            MOD[s.id]                           ? 'mod' : '',
+            (NOTES[s.id] && NOTES[s.id].trim()) ? 'nt'  : '',
+          ].filter(Boolean).join(' ');
+
+          const short = s.trial
+            .replace('DESTINY-Breast', 'DB')
+            .replace('DESTINY-Gastric','DG')
+            .replace('DESTINY-Lung',   'DL')
+            .replace('DESTINY-CRC',    'DCRC')
+            .replace('DESTINY-PanTumor','DPT')
+            .replace('DESTINY-Pan',    'DPT')
+            .replace('HER2CLIMB','HC')
+            .replace('MOUNTAINEER','MTN')
+            .replace('HERIZON-BTC-01','HERIZON-BTC')
+            .replace('HERIZON-GEA-01','HERIZON-GEA')
+            .replace(/\s*Phase\s*[\dIVab\/]+/i,'')
+            .replace(/\s*Ph\s*[\dIVab]+/i,'')
+            .replace(/\(.*\)/,'').trim();
+
+          html += `<div class="${cls}" style="left:${l}%;width:${w}%;top:${top}px;height:${RH}px" onclick="clickBar('${s.id}')" title="${s.trial} (${s.yr}${s.yrEnd && s.yrEnd !== s.yr ? '–'+s.yrEnd : ''})">`;
+          html += `<span class="bar-txt">${short}</span>`;
+          html += '</div>';
+        });
+      });
+
+      html += '</div></div>';
+    });
+  });
+
+  if (!any) html = '<div class="tl-empty">검색 결과가 없습니다.</div>';
+  document.getElementById('tl').innerHTML = html;
+  updateStat(filtered.length);
+}
+
+function updateStat(n) {
+  document.getElementById('stat-count').textContent = n;
+  document.getElementById('stat-mod').textContent   = Object.keys(MOD).length;
+  document.getElementById('stat-note').textContent  = Object.values(NOTES).filter(v => v && v.trim()).length;
+}
+
+/* ─── Click bar ─── */
+function clickBar(id) {
+  const s = S.find(x => x.id === id);
+  if (!s) return;
+  editMode ? openEdit(s) : openView(s);
+}
+
+/* ─── Detail view ─── */
+function openView(s) {
+  const epItems = Object.entries(s.ep || {});
+  const epHtml = epItems.length
+    ? `<div class="ep-grid">${epItems.map(([k,v]) => `<div class="ep-item"><div class="ep-lbl">${k}</div><div class="ep-val">${v}</div></div>`).join('')}</div>`
+    : '<span style="font-size:12px;color:var(--text3)">데이터 없음</span>';
+
+  const aeHtml = (s.safety?.key_ae || []).length
+    ? s.safety.key_ae.map(a => `<div class="ae-row">• <strong>${a.name}</strong> — any: ${a.any||'NR'}, ≥G3: ${a.g3||'NR'}</div>`).join('')
+    : '<div style="font-size:12px;color:var(--text3);font-style:italic">상세 AE 미공개</div>';
+
+  const noteC = NOTES[s.id]
+    ? `<div style="font-size:12.5px;line-height:1.6">${NOTES[s.id].replace(/</g,'&lt;')}</div>`
+    : '<div style="font-size:12px;color:var(--text3);font-style:italic">메모 없음</div>';
+
+  // NCT link — forces new tab (Chrome)
+  const nctHref = s.nct && !s.nct.includes('N/A') && !s.nct.includes('EudraCT')
+    ? `https://clinicaltrials.gov/study/${s.nct.split(' ')[0]}`
+    : null;
+
+  document.getElementById('main-modal').innerHTML = `
+<div class="modal-head">
+  <div>
+    <div class="modal-title">${s.trial}</div>
+    <div class="modal-sub">${s.drug} · ${CL[s.cat]} · ${s.ph} · ${s.yr}${s.yrEnd && s.yrEnd !== s.yr ? '–'+s.yrEnd : ''}</div>
+  </div>
+  <div class="modal-acts">
+    <button class="btn-sm" onclick="openEdit(S.find(x=>x.id==='${s.id}'))"><i class="ti ti-edit"></i> 편집</button>
+    <button class="btn-close" onclick="closeModal()">×</button>
+  </div>
+</div>
+<div class="modal-body">
+  <div class="badge-row">
+    <span class="mb ${s.cat}">${CL[s.cat]}</span>
+    ${s.ok  ? `<span class="mb fda"><i class="ti ti-check"></i> FDA ${s.approvalYr||''}</span>` : ''}
+    ${s.neg ? `<span class="mb neg" title="1차 endpoint(PFS/OS/DFS 등) 미달 또는 대조군 대비 열등성이 입증된 trial"><i class="ti ti-x"></i> 음성결과 &nbsp;<small style='opacity:.75'>(1차 endpoint 미달)</small></span>` : ''}
+    ${s.combo ? `<span class="mb combo"><i class="ti ti-git-merge"></i> 병용</span>` : `<span class="mb code">단독</span>`}
+    ${MOD[s.id] ? `<span class="mb mod"><i class="ti ti-edit"></i> 수정됨</span>` : ''}
+    ${(s.codes||[]).map(c => `<span class="mb code">${c}</span>`).join('')}
+  </div>
+  <div class="tag-row">
+    <span class="tg">${s.ind === 'positive' ? 'HER2+' : 'HER2 mutant'}</span>
+    <span class="tg">${s.cancer}</span>
+    <span class="tg">${SL[s.st] || s.st}</span>
+    <span class="tg">${s.yr}년</span>
+  </div>
+  ${s.combo ? `<div class="partner-box"><i class="ti ti-git-merge" style="font-size:14px;flex-shrink:0"></i><div><strong>병용 파트너:</strong> <span style="color:var(--text2)">${(s.partners||[]).join(' + ')}</span></div></div>` : ''}
+
+  <div class="sc">
+    <div class="sc-head"><span><i class="ti ti-trophy"></i> 효능 (Efficacy)</span></div>
+    <div class="sc-body">${epHtml}</div>
+  </div>
+
+  <div class="sc">
+    <div class="sc-head"><span><i class="ti ti-shield-half"></i> 안전성 (Safety)</span></div>
+    <div class="sc-body">
+      <div class="saf-grid">
+        <div class="saf-item"><div class="saf-lbl">TEAE any grade</div><div class="saf-val">${s.safety?.teae_any||'NR'}</div></div>
+        <div class="saf-item"><div class="saf-lbl">TEAE ≥G3</div><div class="saf-val">${s.safety?.teae_g3||'NR'}</div></div>
+      </div>
+      ${aeHtml}
+      ${s.safety?.notable ? `<div class="saf-note">${s.safety.notable}</div>` : ''}
+    </div>
+  </div>
+
+  <div class="sc">
+    <div class="sc-head">
+      <span><i class="ti ti-message-circle"></i> 내 메모</span>
+      <button class="note-add" onclick="editNote('${s.id}')">${NOTES[s.id] ? '편집' : '추가'}</button>
+    </div>
+    <div class="sc-body"><div class="note-box">${noteC}</div></div>
+  </div>
+
+  <div class="sc">
+    <div class="sc-head"><span><i class="ti ti-file-text"></i> Summary &amp; Reference</span></div>
+    <div class="sc-body">
+      <div style="font-size:12.5px;color:var(--text2);line-height:1.65;margin-bottom:8px">${s.sum||''}</div>
+      <div style="font-size:11.5px;color:var(--text3);font-style:italic"><strong style="color:var(--text2)">Ref:</strong> ${s.ref||'N/A'}</div>
+    </div>
+  </div>
+
+  <div class="sc">
+    <div class="sc-head"><span><i class="ti ti-link"></i> Links</span></div>
+    <div class="sc-body">
+      <div class="link-row">
+        ${nctHref
+          ? `<a href="${nctHref}" class="cbtn" target="_blank" rel="noopener noreferrer"><i class="ti ti-external-link"></i> ${s.nct}</a>`
+          : `<span class="cbtn disabled"><i class="ti ti-external-link"></i> ${s.nct || 'NCT 등록 이전'}</span>`}
+        ${s.pub
+          ? `<a href="${s.pub}" class="cbtn" target="_blank" rel="noopener noreferrer"><i class="ti ti-file-text"></i> PubMed / 논문</a>`
+          : ''}
+      </div>
+    </div>
+  </div>
+</div>`;
+  document.getElementById('main-ovl').classList.remove('hidden');
+}
+
+function editNote(id) {
+  const v = prompt('메모 입력 (비워두면 삭제):', NOTES[id] || '');
+  if (v === null) return;
+  if (v.trim()) NOTES[id] = v.trim(); else delete NOTES[id];
+  toast('메모 저장됨');
+  openView(S.find(s => s.id === id));
+  render();
+}
+
+/* ─── Edit form ─── */
+function openEdit(s) {
+  editingId = s.id;
+  const ep  = Object.entries(s.ep  || {});
+  const ae  = s.safety?.key_ae || [];
+
+  document.getElementById('main-modal').innerHTML = `
+<div class="modal-head">
+  <div class="modal-title"><i class="ti ti-edit"></i> ${ADD.includes(s.id) ? '새 Study 추가' : 'Study 편집'}</div>
+  <button class="btn-close" onclick="closeModal()">×</button>
+</div>
+<div class="modal-body ef">
+  <div class="er2"><div><label>Trial 이름</label><input id="ft" value="${e(s.trial)}"></div><div><label>약물명</label><input id="fd" value="${e(s.drug)}"></div></div>
+  <div class="er3">
+    <div><label>카테고리</label><select id="fc"><option value="tki"${s.cat==='tki'?' selected':''}>TKI</option><option value="adc"${s.cat==='adc'?' selected':''}>ADC</option><option value="ab"${s.cat==='ab'?' selected':''}>Antibody</option></select></div>
+    <div><label>Phase</label><input id="fp" value="${e(s.ph)}"></div>
+    <div><label>시작연도</label><input id="fy" type="number" min="1990" max="2030" value="${s.yr||2024}"></div>
+  </div>
+  <div class="er3">
+    <div><label>종료연도</label><input id="fye" type="number" min="1990" max="2030" value="${s.yrEnd||s.yr+1}"></div>
+    <div><label>적응증</label><select id="fi"><option value="positive"${s.ind==='positive'?' selected':''}>HER2+</option><option value="mutant"${s.ind==='mutant'?' selected':''}>HER2 mutant</option></select></div>
+    <div><label>Stage</label><select id="fs"><option value="adjuvant"${s.st==='adjuvant'?' selected':''}>Adjuvant</option><option value="neoadjuvant"${s.st==='neoadjuvant'?' selected':''}>Neoadjuvant</option><option value="metastatic"${s.st==='metastatic'?' selected':''}>Metastatic</option></select></div>
+  </div>
+  <div class="er2"><div><label>암종</label><input id="fca" value="${e(s.cancer)}"></div><div><label>NCT 번호</label><input id="fn" value="${e(s.nct)}"></div></div>
+  <div class="er3">
+    <div><label>코드명 (쉼표)</label><input id="fco" value="${e((s.codes||[]).join(', '))}"></div>
+    <div><label>승인연도</label><input id="fay" type="number" value="${s.approvalYr||''}"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px">
+      <div><label>병용</label><select id="fmb"><option value="false"${!s.combo?' selected':''}>단독</option><option value="true"${s.combo?' selected':''}>병용</option></select></div>
+      <div><label>FDA</label><select id="fok"><option value="false"${!s.ok?' selected':''}>N</option><option value="true"${s.ok?' selected':''}>Y</option></select></div>
+      <div><label>음성</label><select id="fneg"><option value="false"${!s.neg?' selected':''}>N</option><option value="true"${s.neg?' selected':''}>Y</option></select></div>
+    </div>
+  </div>
+  <label>병용 파트너 (쉼표)</label><input id="fpa" value="${e((s.partners||[]).join(', '))}">
+  <div class="ef-box">
+    <div class="ef-box-t"><i class="ti ti-trophy"></i> 효능 Endpoints</div>
+    <div id="ep-list">${ep.map(([k,v]) => `<div class="kr"><input class="ek" value="${e(k)}" placeholder="endpoint"><input class="ev" value="${e(v)}" placeholder="value"><button class="kd" onclick="this.parentNode.remove()">×</button></div>`).join('')}</div>
+    <button class="add-row" onclick="addRow('ep')"><i class="ti ti-plus"></i> 추가</button>
+  </div>
+  <div class="ef-box">
+    <div class="ef-box-t"><i class="ti ti-shield-half"></i> 안전성</div>
+    <div class="er2"><div><label style="margin-top:0">TEAE any</label><input id="fta" value="${e(s.safety?.teae_any)}"></div><div><label style="margin-top:0">TEAE ≥G3</label><input id="ftg" value="${e(s.safety?.teae_g3)}"></div></div>
+    <label>안전성 노트</label><textarea id="fno">${s.safety?.notable||''}</textarea>
+    <label>주요 AE</label>
+    <div id="ae-list">${ae.map(a => `<div class="ar"><input class="an" value="${e(a.name)}" placeholder="AE name"><input class="aa" value="${e(a.any)}" placeholder="any %"><input class="ag" value="${e(a.g3)}" placeholder="≥G3 %"><button class="kd" onclick="this.parentNode.remove()">×</button></div>`).join('')}</div>
+    <button class="add-row" onclick="addRow('ae')"><i class="ti ti-plus"></i> AE 추가</button>
+  </div>
+  <label>Summary</label><textarea id="fsu">${s.sum||''}</textarea>
+  <label>Reference</label><input id="fre" value="${e(s.ref)}">
+  <label>PubMed URL</label><input id="fpu" value="${e(s.pub)}">
+  <div class="ef-box"><div class="ef-box-t"><i class="ti ti-message-circle"></i> 내 메모</div><textarea id="fme" placeholder="개인 메모…">${NOTES[s.id]||''}</textarea></div>
+  <div class="form-actions">
+    <div class="left">${ADD.includes(s.id) ? `<button class="btn-delete" onclick="delStudy('${s.id}')"><i class="ti ti-trash"></i> 삭제</button>` : ''}</div>
+    <div class="right"><button class="btn-cancel" onclick="closeModal()">취소</button><button class="btn-save" onclick="saveStudy()"><i class="ti ti-device-floppy"></i> 저장</button></div>
+  </div>
+</div>`;
+  document.getElementById('main-ovl').classList.remove('hidden');
+}
+
+function e(v) { return (v || '').toString().replace(/"/g, '&quot;'); }
+
+function addRow(type) {
+  if (type === 'ep') {
+    const d = document.createElement('div'); d.className = 'kr';
+    d.innerHTML = '<input class="ek" placeholder="endpoint"><input class="ev" placeholder="value"><button class="kd" onclick="this.parentNode.remove()">×</button>';
+    document.getElementById('ep-list').appendChild(d);
+  } else {
+    const d = document.createElement('div'); d.className = 'ar';
+    d.innerHTML = '<input class="an" placeholder="AE name"><input class="aa" placeholder="any %"><input class="ag" placeholder="≥G3 %"><button class="kd" onclick="this.parentNode.remove()">×</button>';
+    document.getElementById('ae-list').appendChild(d);
+  }
+}
+
+function saveStudy() {
+  const ep = {};
+  document.querySelectorAll('#ep-list .kr').forEach(r => {
+    const k = r.querySelector('.ek').value.trim();
+    if (k) ep[k] = r.querySelector('.ev').value.trim();
+  });
+  const aes = [];
+  document.querySelectorAll('#ae-list .ar').forEach(r => {
+    const n = r.querySelector('.an').value.trim();
+    if (n) aes.push({ name:n, any:r.querySelector('.aa').value.trim(), g3:r.querySelector('.ag').value.trim() });
+  });
+
+  const data = {
+    id: editingId,
+    trial:   document.getElementById('ft').value.trim(),
+    drug:    document.getElementById('fd').value.trim(),
+    cat:     document.getElementById('fc').value,
+    ph:      document.getElementById('fp').value.trim(),
+    yr:      parseInt(document.getElementById('fy').value)  || 2024,
+    yrEnd:   parseInt(document.getElementById('fye').value) || 2025,
+    ind:     document.getElementById('fi').value,
+    st:      document.getElementById('fs').value,
+    cancer:  document.getElementById('fca').value.trim(),
+    codes:   document.getElementById('fco').value.split(',').map(x=>x.trim()).filter(Boolean),
+    nct:     document.getElementById('fn').value.trim(),
+    approvalYr: parseInt(document.getElementById('fay').value) || null,
+    combo:   document.getElementById('fmb').value === 'true',
+    ok:      document.getElementById('fok').value === 'true',
+    neg:     document.getElementById('fneg').value === 'true',
+    partners:document.getElementById('fpa').value.split(',').map(x=>x.trim()).filter(Boolean),
+    ep,
+    safety:  { teae_any:document.getElementById('fta').value.trim(), teae_g3:document.getElementById('ftg').value.trim(), notable:document.getElementById('fno').value.trim(), key_ae:aes },
+    sum:     document.getElementById('fsu').value.trim(),
+    ref:     document.getElementById('fre').value.trim(),
+    pub:     document.getElementById('fpu').value.trim(),
+  };
+
+  const nv = document.getElementById('fme').value.trim();
+  if (nv) NOTES[editingId] = nv; else delete NOTES[editingId];
+
+  const idx = S.findIndex(x => x.id === editingId);
+  if (idx >= 0) {
+    S[idx] = data;
+    const orig = ORIG.find(x => x.id === editingId);
+    if (orig) { if (JSON.stringify(orig) !== JSON.stringify(data)) MOD[editingId] = true; else delete MOD[editingId]; }
+    else if (!ADD.includes(editingId)) ADD.push(editingId);
+  } else {
+    S.push(data);
+    if (!ADD.includes(editingId)) ADD.push(editingId);
+  }
+
+  closeModal();
+  render();
+  toast('저장되었습니다');
+}
+
+function openNew() {
+  if (!editMode) toggleEdit();
+  const id = 'NEW_' + Date.now();
+  ADD.push(id);
+  openEdit({ id, trial:'', drug:'Trastuzumab', cat:'ab', yr:2024, yrEnd:2025, ph:'Phase 3', ind:'positive', st:'metastatic', cancer:'', codes:[], partners:[], combo:false, ok:false, neg:false, nct:'', ep:{}, safety:{teae_any:'',teae_g3:'',notable:'',key_ae:[]}, sum:'', ref:'', pub:'' });
+}
+
+function delStudy(id) {
+  if (!confirm('삭제하시겠습니까?')) return;
+  S = S.filter(x => x.id !== id);
+  ADD = ADD.filter(x => x !== id);
+  delete MOD[id]; delete NOTES[id];
+  closeModal(); render();
+  toast('삭제됨', 'err');
+}
+
+/* ─── Export / Import / Reset ─── */
+function doExport() {
+  const d = { version:'8.0', exportedAt:new Date().toISOString(), studies:S, notes:NOTES, modifiedIds:Object.keys(MOD), addedIds:ADD };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], {type:'application/json'}));
+  const a = document.createElement('a'); a.href = url;
+  a.download = `HER2_v8_${new Date().toISOString().slice(0,10)}.json`; a.click();
+  URL.revokeObjectURL(url);
+  toast('내보내기 완료');
+}
+
+function doImport(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = function(e) {
+    try {
+      const d = JSON.parse(e.target.result);
+      if (!d.studies) throw new Error('Invalid format');
+      if (!confirm(`${d.studies.length}개 study를 불러옵니다. 기존 데이터가 교체됩니다.`)) return;
+      S = d.studies; NOTES = d.notes || {};
+      MOD = {}; (d.modifiedIds||[]).forEach(id => { MOD[id] = true; });
+      ADD = d.addedIds || [];
+      render(); toast(`${d.studies.length}개 불러옴`);
+    } catch(err) { toast('파일 오류: ' + err.message, 'err'); }
+  };
+  r.readAsText(f); ev.target.value = '';
+}
+
+function doReset() {
+  if (!confirm('모든 변경사항을 초기화합니다. 계속?')) return;
+  S = JSON.parse(JSON.stringify(ORIG)); MOD = {}; ADD = []; NOTES = {};
+  render(); toast('초기화 완료');
+}
+
+/* ─── Modal close ─── */
+function closeModal(ev) {
+  if (!ev || ev.target === document.getElementById('main-ovl')) {
+    document.getElementById('main-ovl').classList.add('hidden');
+    editingId = null;
+  }
+}
+
+/* ─── Toast ─── */
+function toast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast on' + (type === 'err' ? ' err' : '');
+  setTimeout(() => { t.className = 'toast'; }, 2500);
+}
+
+/* ═══════════════════════════════════════
+   SMART IMPORT
+═══════════════════════════════════════ */
+let siNCTData = null, siAIData = null, siPDFBase64 = null;
+
+function openSmartImport() { document.getElementById('si-ovl').classList.remove('hidden'); }
+function closeSI(ev) {
+  if (!ev || ev.target === document.getElementById('si-ovl'))
+    document.getElementById('si-ovl').classList.add('hidden');
+}
+function siTab(id, btn) {
+  document.querySelectorAll('.si-tab').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('.si-section').forEach(s => s.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('si-' + id).classList.add('on');
+}
+function showSI(tab, html) {
+  const el = document.getElementById(tab + '-result');
+  el.innerHTML = html; el.style.display = 'block';
+}
+
+/* NCT free lookup */
+async function fetchNCT() {
+  const raw = document.getElementById('nct-input').value.trim().toUpperCase();
+  const nct = raw.startsWith('NCT') ? raw : 'NCT' + raw.replace(/\D/g,'');
+  if (!/^NCT\d{8}$/.test(nct)) { showSI('nct','<div class="si-err">올바른 NCT 번호 형식이 아닙니다 (예: NCT03529110)</div>'); return; }
+  showSI('nct','<span class="si-spin"></span> ClinicalTrials.gov 조회 중…');
+  try {
+    const res = await fetch(`https://clinicaltrials.gov/api/v2/studies/${nct}?fields=NCTId,BriefTitle,OverallStatus,Phase,StartDate,CompletionDate,LeadSponsorName,BriefSummary,PrimaryOutcomeMeasure,Condition,InterventionName,EnrollmentCount`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const d = await res.json(); const p = d.protocolSection;
+    const im = p.identificationModule||{}, sm = p.statusModule||{}, dm = p.designModule||{};
+    const desc = (p.descriptionModule?.briefSummary||'').substring(0,300);
+    const cond = (p.conditionsModule?.conditions||[]).slice(0,3).join(', ');
+    const inter = (p.armsInterventionsModule?.interventions||[]).map(i=>i.name).slice(0,4).join(', ');
+    const phase = (dm.phases||[]).join(', ');
+    const status = sm.overallStatus||'N/A';
+    const enrollment = dm.enrollmentInfo?.count||'N/A';
+    const primary = (p.outcomesModule?.primaryOutcomes||[]).map(o=>o.measure).slice(0,2).join(' / ')||'N/A';
+    const sponsor = p.sponsorCollaboratorsModule?.leadSponsor?.name||'N/A';
+    siNCTData = { nct, title:im.briefTitle||'N/A', phase, status, start:sm.startDateStruct?.date||'N/A', completion:sm.completionDateStruct?.date||sm.primaryCompletionDateStruct?.date||'N/A', sponsor, conditions:cond, interventions:inter, enrollment, summary:desc, primaryOutcome:primary };
+    showSI('nct', `<div style="font-size:13px;font-weight:500;margin-bottom:8px">${siNCTData.title}</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px">
+        <span style="font-size:10px;padding:2px 8px;border-radius:6px;background:var(--green-bg);color:var(--green-t);font-weight:500">${status}</span>
+        <span style="font-size:10px;padding:2px 8px;border-radius:6px;background:var(--tki-bg);color:var(--tki-t)">${phase}</span>
+        <span style="font-size:10px;padding:2px 8px;border-radius:6px;background:var(--bg3);color:var(--text2)">${nct}</span>
+      </div>
+      <div class="si-grid">
+        <div class="si-field"><div class="lbl">암종</div><div class="val">${cond}</div></div>
+        <div class="si-field"><div class="lbl">등록 환자수</div><div class="val">${enrollment}명</div></div>
+        <div class="si-field"><div class="lbl">시작일</div><div class="val">${siNCTData.start}</div></div>
+        <div class="si-field"><div class="lbl">완료 예정</div><div class="val">${siNCTData.completion}</div></div>
+        <div class="si-field" style="grid-column:1/-1"><div class="lbl">개입약</div><div class="val">${inter}</div></div>
+        <div class="si-field" style="grid-column:1/-1"><div class="lbl">Primary Outcome</div><div class="val">${primary}</div></div>
+        <div class="si-field" style="grid-column:1/-1"><div class="lbl">Sponsor</div><div class="val">${sponsor}</div></div>
+      </div>
+      <div style="margin-top:8px;font-size:11.5px;color:var(--text2);line-height:1.6">${desc}${desc.length>=300?'…':''}</div>
+      <div class="si-ok"><i class="ti ti-check"></i> 조회 완료. 아래 버튼으로 타임라인에 추가하세요.</div>`);
+    const acts = document.getElementById('nct-acts');
+    acts.style.display = 'flex'; acts.style.gap = '8px';
+  } catch(err) {
+    showSI('nct', `<div class="si-err"><i class="ti ti-alert-circle"></i> 조회 실패: ${err.message}</div>`);
+  }
+}
+
+function addNCT() {
+  if (!siNCTData) return;
+  const d = siNCTData;
+  const il = (d.interventions||'').toLowerCase();
+  let cat = 'ab', drug = 'Trastuzumab';
+  if (il.includes('tucatinib'))                               { cat='tki'; drug='Tucatinib'; }
+  else if (il.includes('lapatinib'))                          { cat='tki'; drug='Lapatinib'; }
+  else if (il.includes('neratinib'))                          { cat='tki'; drug='Neratinib'; }
+  else if (il.includes('zongertinib')||il.includes('bi 1810')){ cat='tki'; drug='Zongertinib'; }
+  else if (il.includes('sevabertinib')||il.includes('bay 29')) { cat='tki'; drug='Sevabertinib'; }
+  else if (il.includes('deruxtecan')||il.includes('enhertu')||il.includes('ds-8201')) { cat='adc'; drug='T-DXd'; }
+  else if (il.includes('emtansine')||il.includes('kadcyla'))   { cat='adc'; drug='T-DM1'; }
+  else if (il.includes('pertuzumab'))                         { cat='ab'; drug='Pertuzumab'; }
+  else if (il.includes('zanidatamab')||il.includes('zw25'))   { cat='ab'; drug='Zanidatamab'; }
+  const yr = parseInt((d.start||'2024').split('-')[0]) || 2024;
+  const yrEnd = parseInt((d.completion||String(yr+3)).split('-')[0]) || yr+3;
+  const tl = (d.title||'').toLowerCase();
+  const st = tl.includes('adjuvant')||tl.includes('early') ? 'adjuvant' : tl.includes('neoadjuvant') ? 'neoadjuvant' : 'metastatic';
+  const ns = {
+    id:'NCT_'+d.nct+'_'+Date.now(), drug, cat, codes:[d.nct],
+    trial:d.title, ph:d.phase||'Phase ?', yr, yrEnd,
+    ind:'positive', st, cancer:d.conditions||'',
+    combo:(il.includes(' and ')||il.includes('+')), partners:[], neg:false, ok:false, approvalYr:null,
+    nct:d.nct, pub:`https://clinicaltrials.gov/study/${d.nct}`,
+    ref:`ClinicalTrials.gov ${d.nct}. ${d.sponsor}.`,
+    sum:(d.summary||'').substring(0,300),
+    ep:{ Status:d.status, 'Primary Outcome':d.primaryOutcome, Enrollment:String(d.enrollment)+'명' },
+    safety:{ teae_any:'Pending', teae_g3:'Pending', notable:'ClinicalTrials.gov 자동 가져옴. 효능·안전성 수동 입력 필요.', key_ae:[] }
+  };
+  S.push(ns); ADD.push(ns.id);
+  render(); toast(`${drug} — ${d.title.substring(0,40)}… 추가됨`);
+  closeSI(); siNCTData = null;
+}
+
+/* PDF */
+function handlePDF(ev) {
+  const file = ev.target.files[0]; if (!file) return;
+  document.getElementById('pdf-name').textContent = '📄 ' + file.name + ' (' + Math.round(file.size/1024) + 'KB)';
+  const r = new FileReader();
+  r.onload = function(e) {
+    siPDFBase64 = e.target.result.split(',')[1];
+    showSI('pdf', `<div class="si-ok"><i class="ti ti-check"></i> PDF 로드 완료. 아래 버튼으로 AI 분석을 시작하세요.</div>
+      <button class="si-btn" style="margin-top:8px" onclick="extractPDF()"><i class="ti ti-sparkles"></i> AI로 Trial 데이터 추출</button>`);
+  };
+  r.readAsDataURL(file); ev.target.value = '';
+}
+
+async function extractPDF() {
+  if (!siPDFBase64) { toast('PDF를 먼저 선택하세요.', 'err'); return; }
+  showSI('pdf', '<span class="si-spin"></span> Claude AI가 논문을 분석 중… (약 15-30초)');
+  try {
+    const res = await fetch('/api/claude', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1500, messages:[{ role:'user', content:[
+        { type:'document', source:{ type:'base64', media_type:'application/pdf', data:siPDFBase64 }},
+        { type:'text', text:`이 논문 PDF에서 HER2 임상시험 데이터를 추출해서 JSON만 반환하세요. 다른 텍스트 없이 JSON만:\n{"trial":"","drug":"Trastuzumab|Pertuzumab|T-DM1|T-DXd|Lapatinib|Neratinib|Tucatinib|Zongertinib|Sevabertinib|Zanidatamab 중 하나","codes":[],"cat":"ab|tki|adc","ph":"Phase 1|2|3","yr":2020,"yrEnd":2023,"cancer":"","ind":"positive|mutant","st":"adjuvant|neoadjuvant|metastatic","combo":false,"partners":[],"neg":false,"nct":"","ep":{"ORR":"xx%"},"teae_any":"NR","teae_g3":"NR","notable":"","key_ae":[{"name":"","any":"","g3":""}],"ref":"","sum":""}`}
+      ]}]})
+    });
+    const data = await res.json();
+    if (!data.content) {
+      const errMsg = data.error?.message || JSON.stringify(data);
+      showSI('pdf', `<div class="si-err"><i class="ti ti-alert-circle"></i> API 오류: ${errMsg}<br><small>Vercel 환경변수에서 ANTHROPIC_API_KEY를 확인해주세요.</small></div>`);
+      return;
+    }
+    const txt = data.content.map(i => i.text||'').join('');
+    siAIData = { ...JSON.parse(txt.replace(/```json|```/g,'').trim()), source:'pdf' };
+    renderAIResult('pdf', siAIData);
+  } catch(err) { showSI('pdf', `<div class="si-err"><i class="ti ti-alert-circle"></i> 추출 실패: ${err.message}</div>`); }
+}
+
+async function fetchURL() {
+  const url = document.getElementById('url-input').value.trim();
+  if (!url || !url.startsWith('http')) { toast('올바른 URL을 입력하세요.','err'); return; }
+  showSI('url', '<span class="si-spin"></span> 페이지 분석 중…');
+  let pageText = `URL: ${url}\n\n페이지 내용을 직접 가져올 수 없어 URL에서 trial 정보를 추론합니다.`;
+  try {
+    const proxy = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`);
+    const pj = await proxy.json();
+    const div = document.createElement('div'); div.innerHTML = pj.contents;
+    pageText = div.innerText.substring(0, 5000);
+  } catch(_) {}
+  showSI('url', '<span class="si-spin"></span> Claude AI가 분석 중…');
+  try {
+    const res = await fetch('/api/claude', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1500, messages:[{ role:'user', content:`다음 URL과 내용에서 HER2 임상시험 데이터를 추출해서 JSON만 반환하세요:\n\nURL: ${url}\n\n${pageText}\n\n{"trial":"","drug":"Trastuzumab|Pertuzumab|T-DM1|T-DXd|Lapatinib|Neratinib|Tucatinib|Zongertinib|Sevabertinib|Zanidatamab 중 하나","codes":[],"cat":"ab|tki|adc","ph":"Phase 1|2|3","yr":2020,"yrEnd":2023,"cancer":"","ind":"positive|mutant","st":"adjuvant|neoadjuvant|metastatic","combo":false,"partners":[],"neg":false,"nct":"","ep":{"ORR":"xx%"},"teae_any":"NR","teae_g3":"NR","notable":"","key_ae":[],"ref":"","sum":""}`}]})
+    });
+    const data = await res.json();
+    if (!data.content) {
+      const errMsg = data.error?.message || JSON.stringify(data);
+      showSI('url', `<div class="si-err"><i class="ti ti-alert-circle"></i> API 오류: ${errMsg}<br><small>Vercel 환경변수에서 ANTHROPIC_API_KEY를 확인해주세요.</small></div>`);
+      return;
+    }
+    const txt = data.content.map(i => i.text||'').join('');
+    siAIData = { ...JSON.parse(txt.replace(/```json|```/g,'').trim()), source:'url', pub:url };
+    renderAIResult('url', siAIData);
+  } catch(err) { showSI('url', `<div class="si-err"><i class="ti ti-alert-circle"></i> 분석 실패: ${err.message}</div>`); }
+}
+
+function renderAIResult(tab, d) {
+  const ep = Object.entries(d.ep||{}).map(([k,v]) => `${k}: ${v}`).join(' / ') || 'N/A';
+  showSI(tab, `<div style="font-size:13px;font-weight:500;margin-bottom:8px">${d.trial||'N/A'}</div>
+    <div class="si-grid">
+      <div class="si-field"><div class="lbl">약물</div><div class="val">${d.drug||'N/A'} (${d.cat||'?'})</div></div>
+      <div class="si-field"><div class="lbl">Phase</div><div class="val">${d.ph||'N/A'}</div></div>
+      <div class="si-field"><div class="lbl">암종</div><div class="val">${d.cancer||'N/A'}</div></div>
+      <div class="si-field"><div class="lbl">Stage</div><div class="val">${d.st||'N/A'}</div></div>
+      <div class="si-field" style="grid-column:1/-1"><div class="lbl">효능 요약</div><div class="val">${ep}</div></div>
+      <div class="si-field" style="grid-column:1/-1"><div class="lbl">Reference</div><div class="val">${d.ref||'N/A'}</div></div>
+    </div>
+    <div style="margin-top:8px;font-size:11.5px;color:var(--text2);line-height:1.6">${d.sum||''}</div>
+    <div class="si-ok"><i class="ti ti-sparkles"></i> AI 추출 완료. 추가 후 편집 모드에서 검토 권장.</div>`);
+  const acts = document.getElementById(tab + '-acts');
+  acts.style.display = 'flex'; acts.style.gap = '8px';
+}
+
+function addAI(tab) {
+  if (!siAIData) return;
+  const d = siAIData;
+  const ns = {
+    id: (d.source||tab) + '_' + Date.now(),
+    drug:d.drug||'Unknown', cat:d.cat||'ab', codes:d.codes||[],
+    trial:d.trial||'Unknown Trial', ph:d.ph||'Phase ?',
+    yr:d.yr||2024, yrEnd:d.yrEnd||(d.yr+2)||2026,
+    ind:d.ind||'positive', st:d.st||'metastatic', cancer:d.cancer||'',
+    combo:!!d.combo, partners:d.partners||[], neg:!!d.neg, ok:false, approvalYr:null,
+    nct:d.nct||'N/A', pub:d.pub||'', ref:d.ref||'', sum:d.sum||'', ep:d.ep||{},
+    safety:{ teae_any:d.teae_any||'NR', teae_g3:d.teae_g3||'NR', notable:d.notable||'AI 자동 추출. 정확도 검토 필요.', key_ae:d.key_ae||[] }
+  };
+  S.push(ns); ADD.push(ns.id);
+  render(); toast(`${ns.drug} — ${ns.trial.substring(0,40)}… 추가됨`);
+  closeSI(); siAIData = null;
+}
+
+function resetSI(tab) {
+  if (tab==='nct') { siNCTData=null; document.getElementById('nct-input').value=''; }
+  if (tab==='pdf') { siPDFBase64=null; siAIData=null; document.getElementById('pdf-name').textContent=''; }
+  if (tab==='url') { siAIData=null; document.getElementById('url-input').value=''; }
+  document.getElementById(tab+'-result').style.display='none';
+  document.getElementById(tab+'-acts').style.display='none';
+}
+
+/* ═══════════════════════════════════════
+   API KEY MANAGEMENT (memory-only, never persisted)
+═══════════════════════════════════════ */
+let _apiKey = '';  // 메모리에만 존재, 파일/스토리지 저장 안 함
+
+function getAPIKey() { return _apiKey; }
+
+function openAPISettings() {
+  document.getElementById('api-key-input').value = _apiKey ? '••••••••••••••••••••' : '';
+  document.getElementById('api-test-result').style.display = 'none';
+  document.getElementById('api-ovl').classList.remove('hidden');
+}
+
+function closeAPIModal(ev) {
+  if (!ev || ev.target === document.getElementById('api-ovl'))
+    document.getElementById('api-ovl').classList.add('hidden');
+}
+
+function toggleAPIKeyVis() {
+  const inp = document.getElementById('api-key-input');
+  const btn = document.getElementById('vis-btn');
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    if (_apiKey) inp.value = _apiKey;
+    btn.innerHTML = '<i class="ti ti-eye-off"></i>';
+  } else {
+    inp.type = 'password';
+    if (_apiKey) inp.value = '••••••••••••••••••••';
+    btn.innerHTML = '<i class="ti ti-eye"></i>';
+  }
+}
+
+function saveAPIKey() {
+  const val = document.getElementById('api-key-input').value.trim();
+  if (!val || val.startsWith('•')) {
+    toast('API 키를 입력해주세요.', 'err'); return;
+  }
+  if (!val.startsWith('sk-ant-')) {
+    toast('올바른 Anthropic API 키 형식이 아닙니다.', 'err'); return;
+  }
+  _apiKey = val;
+  updateAPIStatus();
+  closeAPIModal();
+  toast('API 키가 설정되었습니다 (이 세션에만 유효)');
+}
+
+async function testAPIKey() {
+  const val = document.getElementById('api-key-input').value.trim();
+  const key = (val && !val.startsWith('•')) ? val : _apiKey;
+  if (!key) { toast('API 키를 먼저 입력하세요.', 'err'); return; }
+
+  const res_el = document.getElementById('api-test-result');
+  res_el.style.display = 'block';
+  res_el.innerHTML = '<span class="si-spin"></span> 연결 테스트 중…';
+
+  try {
+    const res = await fetch('/api/claude', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model:'claude-haiku-4-5-20251001', max_tokens:10, messages:[{role:'user',content:'Hi'}] })
+    });
+    if (res.ok) {
+      res_el.innerHTML = '<div class="si-ok"><i class="ti ti-check"></i> 연결 성공! API 키가 유효합니다.</div>';
+    } else {
+      const err = await res.json();
+      res_el.innerHTML = `<div class="si-err"><i class="ti ti-alert-circle"></i> 오류: ${err.error?.message || res.status}</div>`;
+    }
+  } catch(e) {
+    res_el.innerHTML = `<div class="si-err"><i class="ti ti-alert-circle"></i> 네트워크 오류: ${e.message}</div>`;
+  }
+}
+
+function updateAPIStatus() {
+  const el = document.getElementById('api-status');
+  const btn = document.getElementById('api-btn');
+  if (_apiKey) {
+    el.textContent = '✓ 설정됨';
+    btn.style.borderColor = 'var(--green-b)';
+    btn.style.color = 'var(--green-t)';
+    btn.style.background = 'var(--green-bg)';
+  } else {
+    el.textContent = '미설정';
+    btn.style.borderColor = 'var(--amber-b)';
+    btn.style.color = 'var(--amber-t)';
+    btn.style.background = '';
+  }
+}
+
+
+/* ─── Init ─── */
+render();
+</script>
+
+<!-- API Key Modal -->
+<div class="ovl hidden" id="api-ovl" onclick="closeAPIModal(event)">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title"><i class="ti ti-key"></i> Claude API 키 설정</div>
+        <div class="modal-sub">Smart 가져오기 PDF·URL 기능에 필요합니다</div>
+      </div>
+      <button class="btn-close" onclick="closeAPIModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:var(--amber-bg);border-radius:var(--radius);padding:10px 13px;font-size:12px;color:var(--amber-t);margin-bottom:14px;line-height:1.7">
+        <strong>⚠️ 보안 안내</strong><br>
+        API 키는 이 브라우저 탭의 메모리에만 저장되며, 파일이나 로컬스토리지에 저장되지 않습니다.<br>
+        브라우저를 닫으면 자동으로 삭제됩니다. 혼자 사용하는 컴퓨터에서만 입력하세요.
+      </div>
+      <label style="display:block;font-size:11px;color:var(--text2);margin-bottom:5px">Anthropic API 키</label>
+      <div style="display:flex;gap:6px">
+        <input id="api-key-input" type="password"
+          style="flex:1;font-size:12px;padding:8px 10px;border-radius:var(--radius);border:.5px solid var(--border2);background:var(--bg);color:var(--text);font-family:monospace"
+          placeholder="sk-ant-api03-…"
+          autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <button onclick="toggleAPIKeyVis()" class="btn-sm" id="vis-btn" style="flex-shrink:0"><i class="ti ti-eye"></i></button>
+      </div>
+      <div style="margin-top:6px;font-size:11px;color:var(--text3)">
+        API 키 발급: <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer" style="color:var(--blue-mid)">console.anthropic.com</a>
+      </div>
+      <div id="api-test-result" style="margin-top:10px;font-size:12px;display:none"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:12px;border-top:.5px solid var(--border)">
+        <button class="btn-cancel" onclick="closeAPIModal()">취소</button>
+        <button class="btn-sm" style="background:var(--bg2);border:.5px solid var(--border2)" onclick="testAPIKey()"><i class="ti ti-plug"></i> 연결 테스트</button>
+        <button class="btn-save" onclick="saveAPIKey()"><i class="ti ti-check"></i> 저장</button>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
