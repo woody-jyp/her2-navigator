@@ -1359,7 +1359,7 @@ async function extractPDF() {
   try {
     const res = await fetch('/api/claude', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1500, messages:[{ role:'user', content:[
+      body: JSON.stringify({ model:'claude-haiku-4-5-20251001', max_tokens:1500, messages:[{ role:'user', content:[
         { type:'document', source:{ type:'base64', media_type:'application/pdf', data:siPDFBase64 }},
         { type:'text', text:`이 논문 PDF에서 HER2 임상시험 데이터를 추출해서 JSON만 반환하세요. 다른 텍스트 없이 JSON만:\n{"trial":"","drug":"Trastuzumab|Pertuzumab|T-DM1|T-DXd|Lapatinib|Neratinib|Tucatinib|Zongertinib|Sevabertinib|Zanidatamab 중 하나","codes":[],"cat":"ab|tki|adc","ph":"Phase 1|2|3","yr":2020,"yrEnd":2023,"cancer":"","ind":"positive|mutant","st":"adjuvant|neoadjuvant|metastatic","combo":false,"partners":[],"neg":false,"nct":"","ep":{"ORR":"xx%"},"teae_any":"NR","teae_g3":"NR","notable":"","key_ae":[{"name":"","any":"","g3":""}],"ref":"","sum":""}`}
       ]}]})
@@ -1391,7 +1391,7 @@ async function fetchURL() {
   try {
     const res = await fetch('/api/claude', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1500, messages:[{ role:'user', content:`다음 URL과 내용에서 HER2 임상시험 데이터를 추출해서 JSON만 반환하세요:\n\nURL: ${url}\n\n${pageText}\n\n{"trial":"","drug":"Trastuzumab|Pertuzumab|T-DM1|T-DXd|Lapatinib|Neratinib|Tucatinib|Zongertinib|Sevabertinib|Zanidatamab 중 하나","codes":[],"cat":"ab|tki|adc","ph":"Phase 1|2|3","yr":2020,"yrEnd":2023,"cancer":"","ind":"positive|mutant","st":"adjuvant|neoadjuvant|metastatic","combo":false,"partners":[],"neg":false,"nct":"","ep":{"ORR":"xx%"},"teae_any":"NR","teae_g3":"NR","notable":"","key_ae":[],"ref":"","sum":""}`}]})
+      body: JSON.stringify({ model:'claude-haiku-4-5-20251001', max_tokens:1500, messages:[{ role:'user', content:`다음 URL과 내용에서 HER2 임상시험 데이터를 추출해서 JSON만 반환하세요:\n\nURL: ${url}\n\n${pageText}\n\n{"trial":"","drug":"Trastuzumab|Pertuzumab|T-DM1|T-DXd|Lapatinib|Neratinib|Tucatinib|Zongertinib|Sevabertinib|Zanidatamab 중 하나","codes":[],"cat":"ab|tki|adc","ph":"Phase 1|2|3","yr":2020,"yrEnd":2023,"cancer":"","ind":"positive|mutant","st":"adjuvant|neoadjuvant|metastatic","combo":false,"partners":[],"neg":false,"nct":"","ep":{"ORR":"xx%"},"teae_any":"NR","teae_g3":"NR","notable":"","key_ae":[],"ref":"","sum":""}`}]})
     });
     const data = await res.json();
     if (!data.content) {
